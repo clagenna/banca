@@ -9,25 +9,35 @@ import java.util.stream.Collectors;
 import org.apache.logging.log4j.LogManager;
 import org.apache.logging.log4j.Logger;
 
-import lombok.Data;
+import lombok.Getter;
+import lombok.Setter;
 import sm.clagenna.stdcla.utils.Utils;
 
-@Data
 public class CodStat implements Comparable<CodStat>, Cloneable {
   private static final Logger s_log = LogManager.getLogger(CodStat.class);
 
-  private int          idCodStat;
+  @Getter @Setter
+  private int    idCodStat;
+  @Getter @Setter
   private int          cod1;
+  @Getter @Setter
   private int          cod2;
+  @Getter @Setter
   private int          cod3;
-  private String       codice;
-  private String       descr;
+  @Getter @Setter
+  private String codice;
+  @Getter @Setter
+  private String descr;
+  @Getter @Setter
   private int          livello;
+  @Getter @Setter
   private double       totdare;
+  @Getter @Setter
   private double       totavere;
   private CodStat      father;
-  /** matched = true se la descrizione contiene la parola cercata */
+  @Getter @Setter
   private boolean      matched;
+  @Getter
   private Set<CodStat> figli;
 
   public CodStat() {
@@ -58,8 +68,6 @@ public class CodStat implements Comparable<CodStat>, Cloneable {
   }
 
   public void assign(CodStat p_cds) {
-    if ( null == p_cds)
-      return;
     setIdCodStat(p_cds.idCodStat);
     assign(p_cds.cod1, p_cds.cod2, p_cds.cod3);
     setDescr(p_cds.descr);
@@ -261,7 +269,7 @@ public class CodStat implements Comparable<CodStat>, Cloneable {
   public boolean hasChanged(CodStat p_ob) {
     if (null == p_ob)
       return false;
-    if (cod1 != p_ob.cod1 || cod2 != p_ob.cod2 || cod3 != p_ob.cod3)
+    if ( (cod1 != p_ob.cod1) || (cod2 != p_ob.cod2) || (cod3 != p_ob.cod3))
       return true;
     return Utils.isChanged(descr, p_ob.descr);
   }

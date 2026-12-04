@@ -72,16 +72,16 @@ public class ModTreeCodStat implements Initializable, IStartApp {
   @FXML
   private Label     lbMessage;
 
-  private AppProperties    props;
-  private Stage            lstage;
+  private AppProperties props;
+  private Stage         lstage;
   @Getter @Setter
-  private Scene            myScene;
-  private DataModel        model;
-  private CodStat          cdsPadre;
+  private Scene         myScene;
+  private DataModel     model;
+  private CodStat       cdsPadre;
   @Getter @Setter
-  private CodStat          cdsLavoro;
-  private CodStat          cdsTree;
-  private boolean          bSemaf;
+  private CodStat       cdsLavoro;
+  private CodStat       cdsTree;
+  private boolean       bSemaf;
 
   public ModTreeCodStat() {
     //
@@ -135,6 +135,10 @@ public class ModTreeCodStat implements Initializable, IStartApp {
     return null;
   }
 
+  /**
+   * Aggiorna i campi della form con i valori correnti di {@link CodStat}
+   * cdsLavoro
+   */
   private void updateTxAllCds() {
     // System.out.printf("Real ModTreeCodStat(hash=%d)\n", hashCode() % 1023);
     // System.out.printf("ModTreeCodStat.updateTxAllCds(\"%s\")\n", cdsCurr.toStringEx());
@@ -257,6 +261,16 @@ public class ModTreeCodStat implements Initializable, IStartApp {
     Platform.runLater(() -> lbDescr.setText(szDescrPadre));
   }
 
+  /**
+   * Controlla che il testo sia numerico, se non lo è lo ripulisce e ritorna
+   * false
+   * 
+   * @param tx
+   *          TextField da controllare
+   * @param nv
+   *          nuovo valore da controllare
+   * @return true se il testo è numerico, false altrimenti
+   */
   private boolean checkNumeric(TextField tx, String nv) {
     if (null == nv || nv.length() == 0)
       return false;

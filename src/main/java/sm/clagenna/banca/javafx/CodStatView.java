@@ -262,12 +262,14 @@ public class CodStatView implements Initializable, IStartApp, PropertyChangeList
 
     mnuModifica = new MenuItem("Modifica");
     mnuModifica.setOnAction((ActionEvent _) -> {
-      treeView_modTree(true, null);
+      TreeItem<CodStat> curr = treeview.getSelectionModel().getSelectedItem();
+      treeView_modTree(true, curr != null ? curr.getValue() : null);
     });
 
     mnuAggiungi = new MenuItem("Aggiungi");
     mnuAggiungi.setOnAction((ActionEvent _) -> {
-      treeView_modTree(false, null);
+      TreeItem<CodStat> curr = treeview.getSelectionModel().getSelectedItem();
+      treeView_modTree(false, null != curr ? curr.getValue() : null);
     });
 
     mnuElimina = new MenuItem("Elimina");
@@ -351,7 +353,7 @@ public class CodStatView implements Initializable, IStartApp, PropertyChangeList
    *          selezionato
    */
   private void treeView_modTree(boolean bModif, CodStat cds) {
-    if (null == cds || !cds.isValid()) {
+    if (null == cds /*  || !cds.isValid() */) {
       MessageDialog.messageDialog(AlertType.WARNING, "Non ho un codice Stat valido da modificare");
       return;
     }

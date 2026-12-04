@@ -15,7 +15,9 @@ import sm.clagenna.banca.dati.ETipoBanca;
 import sm.clagenna.banca.dati.RigaBanca;
 import sm.clagenna.banca.javafx.EColsTableView;
 import sm.clagenna.stdcla.sql.Dataset;
+import sm.clagenna.stdcla.sql.DtsCsvFieldSepDetector;
 import sm.clagenna.stdcla.sql.DtsRow;
+import sm.clagenna.stdcla.sql.DtsCsvFieldSepDetector.CsvFormat;
 import sm.clagenna.stdcla.utils.ParseData;
 import sm.clagenna.stdcla.utils.Utils;
 
@@ -56,8 +58,11 @@ public class CsvImportBancaSmac extends CsvImportBanca {
       dts.setIntToDouble(true);
       String szExt = Utils.getFileExtention(getCsvFile());
       // in base al tipo Banca imposto il delim di default, ma poi lo leggo dal file di properties
-      dts.setCsvdelim(",");
-      Utils.setLocale(Locale.US);
+      // dts.setCsvdelim(",");
+      // 2026-12-03: sfrutto la nuova classe DtsCsvFieldSepDetector2 per rilevare il separatore di campi e il charset
+      CsvFormat sep = DtsCsvFieldSepDetector.detect(getCsvFile());
+      Utils.setLocale(sep.locale);
+      dts.setCsvdelim( String.valueOf(sep.separator));
       switch (szExt) {
         case ".csv":
           setDtsCsv(dts.readcsv(getCsvFile()));

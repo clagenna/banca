@@ -46,12 +46,14 @@ public class TreeCodStat {
 
   public TreeCodStat(CodStat p_no) {
     init();
-    this.root = p_no;
+    root = p_no;
   }
 
   private void init() {
     clear();
     model = DataModel.getInst();
+    if (null == model)
+      return;
     dbConn = model.getDbConn();
     sqlGest = (SqlGest) SqlGestFactory.get(dbConn.getServerId());
     sqlGest.setDbconn(dbConn);
@@ -132,22 +134,26 @@ public class TreeCodStat {
     if (null == mapCodStat)
       mapCodStat = new TreeMap<String, CodStat>(String.CASE_INSENSITIVE_ORDER);
     CodStat start = root;
+    // provo a risalire l'albero alla ricerca del nonno, del padre e del figlio, se non esistono li creo
     for (int liv = 1; liv <= p_cds.getLivello() || liv <= 3; liv++) {
-      CodStat trova = p_cds.getCodice(liv);
-      CodStat trovato = start.find(trova);
-      if (null == trovato) {
-        start.add(trova);
-        mapCodStat.put(trova.getCodice(), trova);
+      CodStat codAntenato = p_cds.getCodice(liv);
+      CodStat nonnoPadre = start.find(codAntenato);
+      if (null == nonnoPadre) {
+        // non ho l'antenato nel tree, lo creo e lo aggiungo al padre
+        start.add(codAntenato);
+        mapCodStat.put(codAntenato.getCodice(), codAntenato);
         if (liv == p_cds.getLivello())
           break;
-      } else if (trovato.equals(p_cds)) {
-        trovato.assign(p_cds);
-        mapCodStat.put(trovato.getCodice(), trovato);
-        trova = trovato;
+      } else if (nonnoPadre.equals(p_cds)) {
+        // il nodo che sto aggiungendo esiste già, lo aggiorno !
+        nonnoPadre.assign(p_cds);
+        mapCodStat.put(nonnoPadre.getCodice(), nonnoPadre);
+        codAntenato = nonnoPadre;
         break;
       } else
-        trova = trovato;
-      start = trova;
+        codAntenato = nonnoPadre;
+      // aggiorno la base di partenza per la ricerca del prossimo antenato
+      start = codAntenato;
     }
   }
 
@@ -162,10 +168,24 @@ public class TreeCodStat {
     }
   }
 
+  /**
+   * Restituisce il nodo della tree che ha il codice statistico uguale (o
+   * quasi!) a quello passato come parametro (viene passato il parser di codice
+   * statistico prima).
+   * 
+   * @param string
+   *          Codice statistico da cercare
+   * 
+   * @return Il nodo della tree che ha il codice statistico uguale a quello
+   *         passato come parametro.
+   */
   public CodStat find(String string) {
     if (null == root || null == mapCodStat)
       return null;
-    var cds = mapCodStat.get(string);
+    CodStat cosa = CodStat.parse(string);
+    if (null == cosa)
+      return null;
+    var cds = mapCodStat.get(cosa.getCodice());
     return cds;
   }
 
@@ -214,6 +234,8 @@ public class TreeCodStat {
       mapCodStat.clear();
     mapCodStat = null;
     root = new CodStat();
+    root.assign(0, 0, 0);
+    root.setDescr("Radice");
   }
 
   /**
@@ -267,10 +289,15 @@ public class TreeCodStat {
     if (null == root)
       return "*null tree*";
     for (CodStat cds : root.toList()) {
-      String tab = "   ".repeat(cds.getLivello());
-      sb.append(tab).append(cds.toString()).append("\n");
+      sb.append(cds.toExpanded()).append("\n");
     }
     return sb.toString();
+  }
+
+  public StringBuilder printAll(StringBuilder sb) {
+    if (null == root)
+      return sb;
+    return root.printAll(sb);
   }
 
 }
