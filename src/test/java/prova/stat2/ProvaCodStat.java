@@ -7,7 +7,7 @@ import sm.clagenna.banca.dati.DataModel;
 import sm.clagenna.banca.dati.TreeCodStat;
 import sm.clagenna.stdcla.utils.AppProperties;
 
-public class ProvaCodStat2 {
+public class ProvaCodStat {
 
   private TreeCodStat tree;
   private DataModel   model;

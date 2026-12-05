@@ -137,7 +137,7 @@ class CdStat implements Comparable<CdStat>, Cloneable {
     List<Integer> codsRisult = new ArrayList<Integer>();
     List<Integer> codsDa = nodoDa.getCods();
     List<Integer> codsDaPadre = nodoDa.getPadreCods();
-    List<Integer> codsAPadre = getPadreCods();
+    // List<Integer> codsAPadre = getPadreCods();
     codsRisult.addAll(cods);
     int n1 = codsDaPadre.size();
     int n2 = codsDa.size() - 1;

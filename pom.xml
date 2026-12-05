@@ -341,6 +341,7 @@
 
 								<copy file="target/${project.artifactId}.exe"
 									toDir="${gdrive.dir}" overwrite="true" />
+								<copy file="dati/Manuale Utente.docx" toDir="${gdrive.dir}" overwrite="true" />	
 								<echo message="." />
 								<echo message="." />
 
@@ -354,6 +355,7 @@
 
 								<echo
 									message="${esc}[1;36m [FATTO] Copiato ${project.artifactId}.exe	su=${gdrive.dir} !${esc}[0m" />
+								<delete file="dependency-reduced-pom.xml" />	
 							</target>
 						</configuration>
 					</execution>
