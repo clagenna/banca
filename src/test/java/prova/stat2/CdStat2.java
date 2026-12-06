@@ -1,5 +1,6 @@
 package prova.stat2;
 
+import java.math.BigDecimal;
 import java.util.List;
 import java.util.SortedSet;
 import java.util.TreeSet;
@@ -13,14 +14,18 @@ import sm.clagenna.stdcla.utils.Utils;
 
 @Data
 public class CdStat2 implements Comparable<CdStat2>, Cloneable {
-  private static final Logger s_log         = LogManager.getLogger(CdStat2.class);
+  private static final Logger s_log           = LogManager.getLogger(CdStat2.class);
+  public static final String  CSZ_COD_RADICE  = "00";
+  public static final String  CSZ_DESC_RADICE = "<Radice>";
   @Setter
-  private static int          maxStringRows = 60;
+  private static int          maxStringRows   = 60;
 
   private int                nodNum;
   private String             codice;
   private int                livello;
   private String             descr;
+  private BigDecimal         dare;
+  private BigDecimal         avere;
   private CdStat2            radice;
   private CdStat2            padre;
   private SortedSet<CdStat2> figli;
@@ -29,11 +34,11 @@ public class CdStat2 implements Comparable<CdStat2>, Cloneable {
   CdStat2() {
     nodNum = 0;
     livello = 0;
-    codice = "";
-    descr = "<Radice>";
+    codice = CSZ_COD_RADICE;
+    descr = CSZ_DESC_RADICE;
     radice = this;
     padre = null;
-    figli = null;
+    figli = new TreeSet<>();
   }
 
   /**
@@ -128,7 +133,7 @@ public class CdStat2 implements Comparable<CdStat2>, Cloneable {
         .orElse(null);
     if (null != found) {
       // 3) se esiste, genero un nuovo codice per il figlio da aggiungere
-      s_log.warn("figlio con stesso codice già presente: {}", newFiglio.getNodNum());
+      // s_log.warn("figlio di {} con stesso codice già presente: {}", found.getCodice(), newFiglio.getNodNum());
       int figNo = newFiglio.getNodNum();
       boolean libero = false;
       while ( !libero) {
@@ -142,6 +147,9 @@ public class CdStat2 implements Comparable<CdStat2>, Cloneable {
         }
       }
       newFiglio.setNodNum(figNo);
+      newFiglio.ricalibraCodice();
+      s_log.warn("figlio di {} con stesso codice già presente: figlio {} nodoNum {}", //
+          found.getCodice(), newFiglio.getCodice(), figNo);
     }
     figli.add(newFiglio);
   }
@@ -188,14 +196,81 @@ public class CdStat2 implements Comparable<CdStat2>, Cloneable {
     // 1) rimuovo il nodoDa dai figli del padre
     CdStat2 padre = nodoDa.getPadre();
     if (null != padre && null != padre.getFigli()) {
+      padre.subtractAvere(nodoDa.getAvere());
+      padre.subtractDare(nodoDa.getDare());
       padre.getFigli().remove(nodoDa);
     }
     // 2) aggiungo il nodoDa ai figli del destinatario padreA
     padreA.addFiglo(nodoDa);
+    padreA.addDare(nodoDa.getDare());
+    padreA.addAvere(nodoDa.getAvere());
     // 3) setto il *nuovo* padre del nodoDa
     nodoDa.setPadre(padreA);
     // 4) aggiorno il codice del nodoDa e dei suoi figli
     nodoDa.ricalibraCodice();
+  }
+
+  public CdStat2 addDare(double bd) {
+    return addDare(BigDecimal.valueOf(bd));
+  }
+
+  public CdStat2 addDare(BigDecimal bd) {
+    if (null == bd)
+      return this;
+    if (null == dare)
+      dare = BigDecimal.ZERO;
+    dare = dare.add(bd);
+    if (null != padre)
+      padre.addDare(bd);
+    return this;
+  }
+
+  private void subtractDare(BigDecimal bd) {
+    if (null == bd)
+      return;
+    if (null == dare)
+      dare = BigDecimal.ZERO;
+    dare = dare.subtract(bd);
+    if (null != padre)
+      padre.subtractDare(bd);
+  }
+
+  public CdStat2 addAvere(double bd) {
+    return addAvere(BigDecimal.valueOf(bd));
+  }
+
+  public CdStat2 addAvere(BigDecimal bd) {
+    if (null == bd)
+      return this;
+    if (null == avere)
+      avere = BigDecimal.ZERO;
+    avere = avere.add(bd);
+    if (null != padre)
+      padre.addAvere(bd);
+    return this;
+  }
+
+  private CdStat2 subtractAvere(BigDecimal bd) {
+    if (null == bd)
+      return this;
+    if (null == avere)
+      avere = BigDecimal.ZERO;
+    avere = avere.subtract(bd);
+    if (null != padre)
+      padre.subtractAvere(bd);
+    return this;
+  }
+
+  public CdStat2 addImporto(double dare, double avere) {
+    addDare(dare);
+    addAvere(avere);
+    return this;
+  }
+  
+  public BigDecimal getSaldo() {
+    BigDecimal bdDare = null != dare ? dare : BigDecimal.ZERO;
+    BigDecimal bdAvere = null != avere ? avere : BigDecimal.ZERO;
+    return bdDare.subtract(bdAvere);
   }
 
   private void ricalibraCodice() {

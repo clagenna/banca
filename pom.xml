@@ -91,14 +91,14 @@
 			<groupId>org.testfx</groupId>
 			<artifactId>testfx-core</artifactId>
 			<!-- Usa l'ultima versione stabile o allineata a junit5 -->
-			<version>4.0.18</version>
+			<version>${testfx.version}</version>
 			<scope>test</scope>
 		</dependency>
 		<!-- TestFX JUnit 5 -->
 		<dependency>
 			<groupId>org.testfx</groupId>
 			<artifactId>testfx-junit5</artifactId>
-			<version>4.0.18</version>
+			<version>${testfx.version}</version>
 			<scope>test</scope>
 		</dependency>
 	</dependencies>
