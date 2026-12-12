@@ -49,11 +49,10 @@ import javafx.stage.Modality;
 import javafx.stage.Stage;
 import lombok.Getter;
 import lombok.Setter;
-
-import sm.clagenna.banca.dati.CodStat;
 import sm.clagenna.banca.dati.Consts;
 import sm.clagenna.banca.dati.DataModel;
 import sm.clagenna.banca.dati.GuessCodStat;
+import sm.clagenna.banca.dati.cds.CodStat;
 import sm.clagenna.banca.dati.csv.CsvFileContainer;
 import sm.clagenna.banca.dati.csv.CsvImpFile;
 import sm.clagenna.banca.dati.llm.AnalizzaCodStats;
@@ -394,7 +393,7 @@ public class GuessCodStatView implements Initializable, IStartApp, PropertyChang
     colCodstat.setOnEditCommit((TableColumn.CellEditEvent<GuessCodStat, String> t) -> { //
       var row = t.getTableView().getItems().get(t.getTablePosition().getRow());
       String szCodst = t.getNewValue();
-      CodStat cds = model.getCodStatData().getMapCodStat().get(szCodst);
+      CodStat cds = model.getCodStatData().find(szCodst);
       if (null != cds) {
         row.setCodstat(szCodst);
         assegnaCodStatAiSelected(cds);

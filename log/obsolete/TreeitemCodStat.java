@@ -8,6 +8,8 @@ import org.apache.logging.log4j.Logger;
 import javafx.scene.control.Alert.AlertType;
 import javafx.scene.control.TreeItem;
 import lombok.Getter;
+import sm.clagenna.banca.dati.cds.CodStat;
+import sm.clagenna.banca.dati.cds.TreeCodStat;
 import sm.clagenna.stdcla.javafx.MessageDialog;
 import sm.clagenna.stdcla.utils.Utils;
 
@@ -34,15 +36,6 @@ public class TreeitemCodStat extends TreeCodStat {
     return rad;
   }
 
-  public void refreshTreeItems() {
-    //    Map<String, CodStat2> map = getMapCodStat();
-    //    for ( CodStat2 cds : map.values()) {
-    //      if (null == cds.getFather())
-    //        System.out.printf("%s father null\n", cds.getCodice());
-    //    }
-    refreshTreeItems(getRoot()); // ??
-  }
-
   /**
    * Cerca il CodStat in questione sul treeItemRoot con:
    * <ol>
@@ -60,18 +53,18 @@ public class TreeitemCodStat extends TreeCodStat {
     // allora (se in modifica di un esistente) lo cerco col suo id
     if (null == cds && Utils.isValue(cdsCurr.getIdCodStat()))
       cds = find(cdsCurr.getIdCodStat());
-    if (null != cds)
+    if (null != cds) // lo trovo, lo aggiorno
       cds.assign(cdsCurr);
     else {
-      String szMsg = String.format("Non trovo il CodStat = %s nel albero", cdsCurr.toStringEx());
+      String szMsg = String.format("Non trovo il CodStat = %s nel albero", cdsCurr.toString());
       s_log.warn(szMsg);
       MessageDialog.messageDialog(AlertType.WARNING, szMsg);
     }
   }
 
-  public void refreshTreeItems(CodStat cdsCurr) { // ??
-    treeItemRoot = buildTree(getRoot()); // ??
-    expandNodes(treeItemRoot, cdsCurr);
+  public void refreshTreeItems() { // ??
+    treeItemRoot = buildTree(this); // ??
+    expandNodes(treeItemRoot, this);
   }
 
   /**
@@ -85,10 +78,10 @@ public class TreeitemCodStat extends TreeCodStat {
    * @return TreeItem<CodStat> costruito
    */
   public TreeItem<CodStat> buildTree(CodStat p_cds) {
-    TreeItem<CodStat> treeI = new TreeItem<>(p_cds);
-    treeI.setExpanded(p_cds.getLivello() <= 0 || p_cds.isMatched());
-    addTreeItems(treeI, p_cds); // aggiunge i figli di CodStat 
-    return treeI;
+    TreeItem<CodStat> treeIt = new TreeItem<>(p_cds);
+    treeIt.setExpanded(p_cds.getLivello() <= 0 || p_cds.isMatched());
+    addTreeItems(treeIt, p_cds); // aggiunge i figli di CodStat 
+    return treeIt;
   }
 
   /**
@@ -131,7 +124,7 @@ public class TreeitemCodStat extends TreeCodStat {
    * @param cds
    *          CodStat da cercare
    * @return TreeItem<CodStat> trovato o null se non trovato
-   */ 
+   */
   private TreeItem<CodStat> treeFind(TreeItem<CodStat> treeI, CodStat cds) {
     CodStat no = treeI.getValue();
     if (no.equals(cds))
@@ -146,8 +139,8 @@ public class TreeitemCodStat extends TreeCodStat {
   }
 
   /**
-   * Espande tutti i nodi padre del TreeItem<CodStat> passato come parametro fino a trovare
-   * il CodStat come foglia. Se lo trova, espande tutti i nodi
+   * Espande tutti i nodi padre del TreeItem<CodStat> passato come parametro
+   * fino a trovare il CodStat come foglia. Se lo trova, espande tutti i nodi
    * genitori fino alla radice.
    *
    * @param treeItem

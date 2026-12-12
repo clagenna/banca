@@ -22,18 +22,19 @@ import javafx.scene.input.Dragboard;
 import javafx.scene.input.TransferMode;
 import javafx.scene.layout.BorderPane;
 import javafx.stage.Stage;
+import sm.clagenna.banca.dati.cds.CodStat;
 
-public class AtecoTreeViewDemo extends Application {
+public class ProvaTreeViewCodStat extends Application {
   private static final NumberFormat FORMATO = NumberFormat.getNumberInstance(Locale.ITALY);
 
-  private CdStat2                              radice;
-  private TreeItem<CdStat2>                    treeRoot;
-  private TreeTableView<CdStat2>               tree;
-  private TreeTableColumn<CdStat2, String>     colCodice;
-  private TreeTableColumn<CdStat2, String>     colDescr;
-  private TreeTableColumn<CdStat2, BigDecimal> colDare;
-  private TreeTableColumn<CdStat2, BigDecimal> colAvere;
-  private TreeTableColumn<CdStat2, BigDecimal> colSaldo;
+  private CodStat                              radice;
+  private TreeItem<CodStat>                    treeRoot;
+  private TreeTableView<CodStat>               tree;
+  private TreeTableColumn<CodStat, String>     colCodice;
+  private TreeTableColumn<CodStat, String>     colDescr;
+  private TreeTableColumn<CodStat, BigDecimal> colDare;
+  private TreeTableColumn<CodStat, BigDecimal> colAvere;
+  private TreeTableColumn<CodStat, BigDecimal> colSaldo;
   private Label                                info;
 
   static {
@@ -50,7 +51,7 @@ public class AtecoTreeViewDemo extends Application {
     info.setPadding(new Insets(8));
 
     treeRoot = costruisciItem(radice);
-    TreeTableView<CdStat2> tree = costruisciTreeTableView();
+    TreeTableView<CodStat> tree = costruisciTreeTableView();
 
     BorderPane root = new BorderPane(tree);
     root.setBottom(info);
@@ -60,7 +61,7 @@ public class AtecoTreeViewDemo extends Application {
     stage.show();
   }
 
-  private TreeTableView<CdStat2> costruisciTreeTableView() {
+  private TreeTableView<CodStat> costruisciTreeTableView() {
     tree = new TreeTableView<>(treeRoot);
     tree.setId("tree");
     tree.setShowRoot(true);
@@ -74,9 +75,9 @@ public class AtecoTreeViewDemo extends Application {
     colDescr.setCellValueFactory(cd -> new ReadOnlyObjectWrapper<>(cd.getValue().getValue().getDescr()));
     colDescr.setPrefWidth(300);
 
-    colDare = colonnaImporto("Dare", CdStat2::getDare, false);
-    colAvere = colonnaImporto("Avere", CdStat2::getAvere, false);
-    colSaldo = colonnaImporto("Saldo", CdStat2::getSaldo, true);
+    colDare = colonnaImporto("Dare", CodStat::getDare, false);
+    colAvere = colonnaImporto("Avere", CodStat::getAvere, false);
+    colSaldo = colonnaImporto("Saldo", CodStat::getSaldo, true);
 
     tree.getColumns().addAll(List.of(colCodice, //
         colDescr, //
@@ -86,7 +87,7 @@ public class AtecoTreeViewDemo extends Application {
 
     tree.getSelectionModel().selectedItemProperty().addListener((_, _, sel) -> {
       if (sel != null && sel.getValue() != null) {
-        CdStat2 n = sel.getValue();
+        CodStat n = sel.getValue();
         info.setText("%s | Dare: %s | Avere: %s | Saldo: %s".formatted(n.getCodice(), n.getDare(), n.getAvere(), n.getSaldo()));
       }
     });
@@ -97,7 +98,7 @@ public class AtecoTreeViewDemo extends Application {
 
   private void enableDragAndDrop() {
     tree.setRowFactory(_ -> {
-      TreeTableRow<CdStat2> row = new TreeTableRow<>();
+      TreeTableRow<CodStat> row = new TreeTableRow<>();
       // -------------------------------------------------------------
       //  START DRAG AND DROP
       row.setOnDragDetected(event -> {
@@ -131,23 +132,11 @@ public class AtecoTreeViewDemo extends Application {
           return;
         }
         String codiceSorgente = db.getString();
-        CdStat2 nodoSorgente = radice.find(codiceSorgente);
-        CdStat2 nodoDestinazione = row.getItem();
+        CodStat nodoSorgente = radice.find(codiceSorgente);
+        CodStat nodoDestinazione = row.getItem();
 
         if (nodoSorgente != null && nodoDestinazione != null && nodoSorgente != nodoDestinazione) {
           radice.spostaNodo(nodoSorgente, nodoDestinazione);
-          // Rimuovi il nodo sorgente dal suo padre
-
-          //          if (nodoSorgente.getPadre() != null) {
-          //            nodoSorgente.getPadre().getFigli().remove(nodoSorgente);
-          //          }
-          //
-          //          // Aggiungi il nodo sorgente come figlio del nodo destinazione
-          //          nodoDestinazione.addFiglio(nodoSorgente);
-          //
-          //          // Aggiorna i codici e i livelli dei nodi
-          //          radice.ricalibraCodice();
-          //
           // Ricostruisci l'albero
           treeRoot = costruisciItem(radice);
           tree.setRoot(treeRoot);
@@ -166,10 +155,10 @@ public class AtecoTreeViewDemo extends Application {
    * Colonna numerica allineata a destra; opzionalmente evidenzia i valori
    * negativi.
    */
-  private TreeTableColumn<CdStat2, BigDecimal> colonnaImporto(String titolo, Function<CdStat2, BigDecimal> valore,
+  private TreeTableColumn<CodStat, BigDecimal> colonnaImporto(String titolo, Function<CodStat, BigDecimal> valore,
       boolean evidenziaNegativi) {
 
-    TreeTableColumn<CdStat2, BigDecimal> col = new TreeTableColumn<>(titolo);
+    TreeTableColumn<CodStat, BigDecimal> col = new TreeTableColumn<>(titolo);
     col.setCellValueFactory(cd -> new ReadOnlyObjectWrapper<>(valore.apply(cd.getValue().getValue())));
     col.setPrefWidth(110);
     col.setCellFactory(_ -> new TreeTableCell<>() {
@@ -195,15 +184,15 @@ public class AtecoTreeViewDemo extends Application {
     return col;
   }
 
-  private TreeItem<CdStat2> costruisciItem(CdStat2 nodo) {
-    TreeItem<CdStat2> item = new TreeItem<>(nodo);
+  private TreeItem<CodStat> costruisciItem(CodStat nodo) {
+    TreeItem<CodStat> item = new TreeItem<>(nodo);
     item.setExpanded(true);
     nodo.getFigli().forEach(f -> item.getChildren().add(costruisciItem(f)));
     return item;
   }
 
-  private CdStat2 creaDatiDiProva() {
-    radice = new CdStat2();
+  private CodStat creaDatiDiProva() {
+    radice = new CodStat();
     radice.addNodo("nonno 6", 6);
     radice.addNodo("padre 6.1", 6, 1);
     radice.addNodo("Figlio 6.1.1", 6, 1, 1);
@@ -231,7 +220,7 @@ public class AtecoTreeViewDemo extends Application {
   }
 
   public static void main(String[] args) {
-    Application.launch(AtecoTreeViewDemo.class, args);
+    Application.launch(ProvaTreeViewCodStat.class, args);
   }
 
 }

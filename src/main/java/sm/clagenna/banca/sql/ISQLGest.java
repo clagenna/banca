@@ -4,6 +4,7 @@ import java.util.List;
 import java.util.Map;
 
 import sm.clagenna.banca.dati.RigaBanca;
+import sm.clagenna.banca.dati.cds.CodStat;
 import sm.clagenna.banca.dati.csv.CsvImpFile;
 import sm.clagenna.stdcla.sql.DBConn;
 
@@ -42,7 +43,7 @@ public interface ISQLGest {
   boolean insertMovimento(RigaBanca p_rig);
 
   // --------------  CODICI STATISTICI ------------
-  int getQtaIdCodstatsInMov();
+  int getQtaIdCodstatsInMov(List<CodStat> pliCds);
 
   boolean updateCodStat(RigaBanca rig);
 
@@ -54,7 +55,7 @@ public interface ISQLGest {
    *
    * @return
    */
-  int azzeraIdCodStats();
+  int azzeraIdCodStats(List<CodStat> liCodStat);
 
   // --------------  FILES DI IMPORTAZIONE ------------
   boolean existCsvImpFile(CsvImpFile rig);

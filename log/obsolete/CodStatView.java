@@ -53,11 +53,11 @@ import javafx.stage.Modality;
 import javafx.stage.Stage;
 import lombok.Getter;
 import lombok.Setter;
-import sm.clagenna.banca.dati.CodStat;
 import sm.clagenna.banca.dati.Consts;
 import sm.clagenna.banca.dati.DataModel;
-import sm.clagenna.banca.dati.TreeCodStat;
 import sm.clagenna.banca.dati.TreeitemCodStat;
+import sm.clagenna.banca.dati.cds.CodStat;
+import sm.clagenna.banca.dati.cds.TreeCodStat;
 import sm.clagenna.banca.sql.ISQLGest;
 import sm.clagenna.banca.sql.SqlGest;
 import sm.clagenna.banca.sql.SqlGestFactory;
@@ -104,9 +104,9 @@ public class CodStatView implements Initializable, IStartApp, PropertyChangeList
   @FXML
   private TreeTableColumn<CodStat, String> colDescr;
   @FXML
-  private TreeTableColumn<CodStat, String> colTotDare;
+  private TreeTableColumn<CodStat, String> colDare;
   @FXML
-  private TreeTableColumn<CodStat, String> colTotAvere;
+  private TreeTableColumn<CodStat, String> colAvere;
   @FXML
   private TreeTableColumn<CodStat, String> colSaldo;
 
@@ -179,19 +179,19 @@ public class CodStatView implements Initializable, IStartApp, PropertyChangeList
     if (vv > 0)
       colDescr.setPrefWidth(vv);
 
-    colTotDare.setCellValueFactory(new TreeItemPropertyValueFactory<>("totdare"));
+    colDare.setCellValueFactory(new TreeItemPropertyValueFactory<>("Dare"));
     vv = p_props.getDoubleProperty(Consts.PROP_CDST_DIM_DARE);
     if (vv > 0)
-      colTotDare.setPrefWidth(vv);
-    colTotDare.setStyle("-fx-alignment: center-right;");
-    colTotDare.setCellValueFactory(param -> new SimpleObjectProperty<String>(formattaCella("dare", param.getValue())));
+      colDare.setPrefWidth(vv);
+    colDare.setStyle("-fx-alignment: center-right;");
+    colDare.setCellValueFactory(param -> new SimpleObjectProperty<String>(formattaCella("dare", param.getValue())));
 
-    colTotAvere.setCellValueFactory(new TreeItemPropertyValueFactory<>("totavere"));
+    colAvere.setCellValueFactory(new TreeItemPropertyValueFactory<>("Avere"));
     vv = p_props.getDoubleProperty(Consts.PROP_CDST_DIM_AVERE);
     if (vv > 0)
-      colTotAvere.setPrefWidth(vv);
-    colTotAvere.setStyle("-fx-alignment: center-right;");
-    colTotAvere.setCellValueFactory(param -> new SimpleObjectProperty<String>(formattaCella("avere", param.getValue())));
+      colAvere.setPrefWidth(vv);
+    colAvere.setStyle("-fx-alignment: center-right;");
+    colAvere.setCellValueFactory(param -> new SimpleObjectProperty<String>(formattaCella("avere", param.getValue())));
 
     colSaldo.setCellValueFactory(new TreeItemPropertyValueFactory<>("saldo"));
     vv = p_props.getDoubleProperty(Consts.PROP_CDST_DIM_SALDO);
@@ -456,14 +456,14 @@ public class CodStatView implements Initializable, IStartApp, PropertyChangeList
     Double dbl = 0.;
     switch (colNam) {
       case "dare":
-        dbl = value.getValue().getTotdare();
+        dbl = value.getValue().getDare();
         break;
       case "avere":
-        dbl = value.getValue().getTotavere();
+        dbl = value.getValue().getAvere();
         break;
       case "saldo":
-        dbl = value.getValue().getTotavere() - //
-            value.getValue().getTotdare();
+        dbl = value.getValue().getAvere() - //
+            value.getValue().getDare();
         break;
     }
     if (dbl == 0)
@@ -516,9 +516,9 @@ public class CodStatView implements Initializable, IStartApp, PropertyChangeList
         szTabs2 = sep.repeat(liv2);
       sb.append(szTabs1).append(szCod).append(szTabs2);
       sb.append(cds.getDescr()).append(sep);
-      String szDa = cds.getTotdare() != 0 ? Utils.formatDouble(cds.getTotdare()) : "";
-      String szAv = cds.getTotavere() != 0 ? Utils.formatDouble(cds.getTotavere()) : "";
-      double saldo = cds.getTotavere() - cds.getTotdare();
+      String szDa = cds.getDare() != 0 ? Utils.formatDouble(cds.getDare()) : "";
+      String szAv = cds.getAvere() != 0 ? Utils.formatDouble(cds.getAvere()) : "";
+      double saldo = cds.getAvere() - cds.getDare();
       String szSa = saldo != 0 ? Utils.formatDouble(saldo) : "";
 
       sb.append(szDa).append(sep);
@@ -803,9 +803,9 @@ public class CodStatView implements Initializable, IStartApp, PropertyChangeList
     p_props.setProperty(Consts.PROP_CDST_DIM_COL1, Integer.valueOf((int) vv));
     vv = colDescr.getWidth();
     p_props.setProperty(Consts.PROP_CDST_DIM_COL2, Integer.valueOf((int) vv));
-    vv = colTotDare.getWidth();
+    vv = colDare.getWidth();
     p_props.setProperty(Consts.PROP_CDST_DIM_DARE, Integer.valueOf((int) vv));
-    vv = colTotAvere.getWidth();
+    vv = colAvere.getWidth();
     p_props.setProperty(Consts.PROP_CDST_DIM_AVERE, Integer.valueOf((int) vv));
     vv = colSaldo.getWidth();
     p_props.setProperty(Consts.PROP_CDST_DIM_SALDO, Integer.valueOf((int) vv));

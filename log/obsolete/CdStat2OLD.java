@@ -1,8 +1,9 @@
 package prova.stat2;
 
 import java.math.BigDecimal;
+import java.util.ArrayList;
 import java.util.List;
-import java.util.SortedSet;
+import java.util.Set;
 import java.util.TreeSet;
 
 import org.apache.logging.log4j.LogManager;
@@ -13,25 +14,29 @@ import lombok.Setter;
 import sm.clagenna.stdcla.utils.Utils;
 
 @Data
-public class CdStat2 implements Comparable<CdStat2>, Cloneable {
-  private static final Logger s_log           = LogManager.getLogger(CdStat2.class);
+public class CdStat2OLD implements Comparable<CdStat2OLD>, Cloneable {
+  private static final Logger s_log           = LogManager.getLogger(CdStat2OLD.class);
   public static final String  CSZ_COD_RADICE  = "00";
   public static final String  CSZ_DESC_RADICE = "<Radice>";
   @Setter
   private static int          maxStringRows   = 60;
 
-  private int                nodNum;
-  private String             codice;
-  private int                livello;
-  private String             descr;
-  private BigDecimal         dare;
-  private BigDecimal         avere;
-  private CdStat2            radice;
-  private CdStat2            padre;
-  private SortedSet<CdStat2> figli;
-  private int                qtaStringRows;
+  private int          nodNum;
+  private String       codice;
+  private int          livello;
+  private String       descr;
+  private BigDecimal   dare;
+  private BigDecimal   avere;
+  private CdStat2OLD      radice;
+  private CdStat2OLD      padre;
+  private Set<CdStat2OLD> figli;
+  private int          qtaStringRows;
 
-  CdStat2() {
+  CdStat2OLD() {
+    clear();
+  }
+
+  public void clear() {
     nodNum = 0;
     livello = 0;
     codice = CSZ_COD_RADICE;
@@ -39,6 +44,8 @@ public class CdStat2 implements Comparable<CdStat2>, Cloneable {
     radice = this;
     padre = null;
     figli = new TreeSet<>();
+    dare = BigDecimal.ZERO;
+    avere = BigDecimal.ZERO;
   }
 
   /**
@@ -50,7 +57,7 @@ public class CdStat2 implements Comparable<CdStat2>, Cloneable {
    * @return il nodo foglia aggiunto, o null se non è stato possibile
    *         aggiungerlo
    */
-  public CdStat2 addNodo(String pszDescr, String pszCod) {
+  public CdStat2OLD addNodo(String pszDescr, String pszCod) {
     List<Integer> arrcd = Utils.stringToIntArray(pszCod, ".");
     return addNodo(pszDescr, arrcd);
   }
@@ -65,7 +72,7 @@ public class CdStat2 implements Comparable<CdStat2>, Cloneable {
    * @return il nodo foglia aggiunto, o null se non è stato possibile
    *         aggiungerlo
    */
-  public CdStat2 addNodo(String pszDescr, Integer... arrcd) {
+  public CdStat2OLD addNodo(String pszDescr, Integer... arrcd) {
     return addNodo(pszDescr, List.of(arrcd));
   }
 
@@ -81,14 +88,14 @@ public class CdStat2 implements Comparable<CdStat2>, Cloneable {
    * @return il nodo foglia aggiunto, o null se non è stato possibile
    *         aggiungerlo
    */
-  public CdStat2 addNodo(String pszDescr, List<Integer> arrcd) {
+  public CdStat2OLD addNodo(String pszDescr, List<Integer> arrcd) {
     if (null == arrcd || arrcd.size() == 0) {
       s_log.error("addNodo: codice nullo o vuoto, descr: {}", pszDescr);
       return null;
     }
     // 1) partendo dalla radice, in scendo verso il nodo da aggiungere, creando i nodi intermedi se non esistono
     int i = 0;
-    CdStat2 pdr = radice;
+    CdStat2OLD pdr = radice;
     for (int inod : arrcd) {
       if (inod < 0) {
         s_log.error("addNodo: codice negativo, descr: {}, arrcd: {}", pszDescr, Utils.arrayToString(arrcd, "."));
@@ -97,7 +104,7 @@ public class CdStat2 implements Comparable<CdStat2>, Cloneable {
       // 2) cerco il nodo genitore, se non esiste lo creo
       String szCodice = Utils.arrayToString(arrcd.subList(0, ++i), ".");
       // 2) cerco il nodo corrente tra i figli del padre
-      CdStat2 found = null;
+      CdStat2OLD found = null;
       if (null != pdr && null != pdr.getFigli()) {
         found = pdr.getFigli() //
             .stream() //
@@ -107,7 +114,7 @@ public class CdStat2 implements Comparable<CdStat2>, Cloneable {
       }
       if (null == found) {
         // 3) se non esiste, lo creo e lo aggiungo ai figli del padre
-        found = new CdStat2();
+        found = new CdStat2OLD();
         found.setNodNum(inod);
         found.setLivello(i);
         found.setCodice(szCodice);
@@ -122,12 +129,12 @@ public class CdStat2 implements Comparable<CdStat2>, Cloneable {
     return pdr;
   }
 
-  private void addFiglo(CdStat2 newFiglio) {
+  private void addFiglo(CdStat2OLD newFiglio) {
     // 1) verifico che sia presente il Set dei figli, se non lo è lo creo
     if (null == figli)
       figli = new TreeSet<>();
     // 2) verifico che non esista già un figlio con lo stesso codice
-    CdStat2 found = figli.stream() //
+    CdStat2OLD found = figli.stream() //
         .filter(n -> n.getNodNum() == newFiglio.getNodNum()) //
         .findFirst() //
         .orElse(null);
@@ -138,7 +145,7 @@ public class CdStat2 implements Comparable<CdStat2>, Cloneable {
       boolean libero = false;
       while ( !libero) {
         libero = true;
-        for (CdStat2 f : figli) {
+        for (CdStat2OLD f : figli) {
           if (f.getNodNum() == figNo) {
             figNo++;
             libero = false;
@@ -161,15 +168,15 @@ public class CdStat2 implements Comparable<CdStat2>, Cloneable {
    *          codice del nodo da cercare, es: "01.02.03"
    * @return il nodo trovato, o null se non esiste
    */
-  public CdStat2 find(String pszCod) {
+  public CdStat2OLD find(String pszCod) {
     if (null == pszCod || pszCod.isEmpty())
       return null;
-    String szCod = CdStat2.normalizza(pszCod.trim());
+    String szCod = CdStat2OLD.normalizza(pszCod.trim());
     if (szCod.equals(codice))
       return this;
     if (null != figli) {
-      for (CdStat2 figlio : figli) {
-        CdStat2 found = figlio.find(pszCod);
+      for (CdStat2OLD figlio : figli) {
+        CdStat2OLD found = figlio.find(pszCod);
         if (null != found)
           return found;
       }
@@ -184,7 +191,7 @@ public class CdStat2 implements Comparable<CdStat2>, Cloneable {
     return Utils.arrayToString(li, ".");
   }
 
-  public void spostaNodo(CdStat2 nodoDa, CdStat2 padreA) {
+  public void spostaNodo(CdStat2OLD nodoDa, CdStat2OLD padreA) {
     if (null == nodoDa || null == padreA) {
       s_log.error("spostaNodo: nodoDa o nodoA nullo");
       return;
@@ -194,7 +201,7 @@ public class CdStat2 implements Comparable<CdStat2>, Cloneable {
       return;
     }
     // 1) rimuovo il nodoDa dai figli del padre
-    CdStat2 padre = nodoDa.getPadre();
+    CdStat2OLD padre = nodoDa.getPadre();
     if (null != padre && null != padre.getFigli()) {
       padre.subtractAvere(nodoDa.getAvere());
       padre.subtractDare(nodoDa.getDare());
@@ -210,11 +217,11 @@ public class CdStat2 implements Comparable<CdStat2>, Cloneable {
     nodoDa.ricalibraCodice();
   }
 
-  public CdStat2 addDare(double bd) {
+  public CdStat2OLD addDare(double bd) {
     return addDare(BigDecimal.valueOf(bd));
   }
 
-  public CdStat2 addDare(BigDecimal bd) {
+  public CdStat2OLD addDare(BigDecimal bd) {
     if (null == bd)
       return this;
     if (null == dare)
@@ -235,11 +242,11 @@ public class CdStat2 implements Comparable<CdStat2>, Cloneable {
       padre.subtractDare(bd);
   }
 
-  public CdStat2 addAvere(double bd) {
+  public CdStat2OLD addAvere(double bd) {
     return addAvere(BigDecimal.valueOf(bd));
   }
 
-  public CdStat2 addAvere(BigDecimal bd) {
+  public CdStat2OLD addAvere(BigDecimal bd) {
     if (null == bd)
       return this;
     if (null == avere)
@@ -250,7 +257,7 @@ public class CdStat2 implements Comparable<CdStat2>, Cloneable {
     return this;
   }
 
-  private CdStat2 subtractAvere(BigDecimal bd) {
+  private CdStat2OLD subtractAvere(BigDecimal bd) {
     if (null == bd)
       return this;
     if (null == avere)
@@ -261,16 +268,38 @@ public class CdStat2 implements Comparable<CdStat2>, Cloneable {
     return this;
   }
 
-  public CdStat2 addImporto(double dare, double avere) {
+  public CdStat2OLD addImporto(double dare, double avere) {
     addDare(dare);
     addAvere(avere);
     return this;
   }
-  
+
   public BigDecimal getSaldo() {
     BigDecimal bdDare = null != dare ? dare : BigDecimal.ZERO;
     BigDecimal bdAvere = null != avere ? avere : BigDecimal.ZERO;
     return bdDare.subtract(bdAvere);
+  }
+
+  public int getSize() {
+    int size = 1;
+    if (null != figli)
+      size += figli.size();
+    return size;
+  }
+
+  public List<CdStat2OLD> toList() {
+    List<CdStat2OLD> ret = new ArrayList<>();
+    walkTree(ret);
+    return ret;
+  }
+
+  private void walkTree(List<CdStat2OLD> ret) {
+    ret.add(this);
+    if (getSize() > 1) {
+      for (CdStat2OLD figlio : figli) {
+        figlio.walkTree(ret);
+      }
+    }
   }
 
   private void ricalibraCodice() {
@@ -283,7 +312,7 @@ public class CdStat2 implements Comparable<CdStat2>, Cloneable {
     setLivello(calcolaLivello());
     // 2) aggiorno il codice dei figli ricorsivamente
     if (null != figli) {
-      for (CdStat2 figlio : figli) {
+      for (CdStat2OLD figlio : figli) {
         figlio.ricalibraCodice();
       }
     }
@@ -303,7 +332,7 @@ public class CdStat2 implements Comparable<CdStat2>, Cloneable {
   }
 
   @Override
-  public int compareTo(CdStat2 o) {
+  public int compareTo(CdStat2OLD o) {
     return this.codice.compareTo(o.codice);
   }
 
@@ -338,7 +367,7 @@ public class CdStat2 implements Comparable<CdStat2>, Cloneable {
       return;
     }
     if (null != figli) {
-      for (CdStat2 figlio : figli) {
+      for (CdStat2OLD figlio : figli) {
         figlio.toTreeString(sb);
       }
     }

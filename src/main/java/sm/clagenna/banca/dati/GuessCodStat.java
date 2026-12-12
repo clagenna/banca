@@ -13,6 +13,8 @@ import javafx.beans.property.SimpleStringProperty;
 import javafx.beans.property.StringProperty;
 import lombok.Getter;
 import lombok.Setter;
+import sm.clagenna.banca.dati.cds.CodStat;
+import sm.clagenna.banca.dati.cds.TreeCodStat;
 import sm.clagenna.stdcla.utils.ParseData;
 import sm.clagenna.stdcla.utils.Utils;
 
@@ -67,8 +69,8 @@ public class GuessCodStat implements Comparable<GuessCodStat> {
     assigned = new SimpleBooleanProperty(null, COL_ASSIGNED);
   }
 
-  public GuessCodStat(Integer id, Integer idfile, String tipo, LocalDateTime dtmov, Double dare, Double avere, String cardid, String descr,
-      Integer idcodstat, String codstat, String descrcds, boolean assigned) {
+  public GuessCodStat(Integer id, Integer idfile, String tipo, LocalDateTime dtmov, Double dare, Double avere, String cardid,
+      String descr, Integer idcodstat, String codstat, String descrcds, boolean assigned) {
     init();
     setId(id);
     setIdfile(idfile);
@@ -153,11 +155,11 @@ public class GuessCodStat implements Comparable<GuessCodStat> {
   public void setId(Integer ii) {
     id.set(ii);
   }
-  
+
   public Integer getIdfile() {
     return idfile.get();
   }
-  
+
   public void setIdfile(Integer ii) {
     idfile.set(ii);
   }
@@ -214,22 +216,22 @@ public class GuessCodStat implements Comparable<GuessCodStat> {
     return codstat.get();
   }
 
-  public void setCodstat(String ii) {
-    if (null == ii) {
+  public void setCodstat(String psz) {
+    if ( !Utils.isValue(psz)) {
       codstat.set(null);
       return;
     }
-    CodStat cds = CodStat.parse(ii);
-    if (null == cds)
+    String szCds = CodStat.normalizza(psz);
+    if (null == szCds)
       return;
-    codstat.set(cds.getCodice());
-
+    CodStat cds = new CodStat("", szCds);
+    codstat.set(szCds);
     // aggiorno la nuova descr del codstat
-    if ( !cds.getCodice().equals(codstatOrig)) {
+    if ( !szCds.equals(codstatOrig)) {
       DataModel cntrl = DataModel.getInst();
       TreeCodStat cdsCntrl = cntrl.getCodStatData();
       if (null != cdsCntrl) {
-        cds = cdsCntrl.find(cds.getCodice());
+        cds = cdsCntrl.find(szCds);
         if (null != cds) {
           setDescrCds(cds.getDescr());
           setIdcodstat(cds.getIdCodStat());

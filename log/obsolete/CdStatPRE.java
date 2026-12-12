@@ -12,16 +12,16 @@ import lombok.Data;
 import sm.clagenna.stdcla.utils.Utils;
 
 @Data
-class CdStat implements Comparable<CdStat>, Cloneable {
-  private static final Logger s_log = LogManager.getLogger(CdStat.class);
+class CdStatPRE implements Comparable<CdStatPRE>, Cloneable {
+  private static final Logger s_log = LogManager.getLogger(CdStatPRE.class);
 
   private String        codice;
   private String        descr;
   private List<Integer> cods;
-  private CdStat        padre;
-  private Set<CdStat>   figli;
+  private CdStatPRE        padre;
+  private Set<CdStatPRE>   figli;
 
-  CdStat() {
+  CdStatPRE() {
     codice = "0.";
     cods = new ArrayList<>();
     cods.add(0);
@@ -30,24 +30,24 @@ class CdStat implements Comparable<CdStat>, Cloneable {
     init();
   }
 
-  CdStat(int... valore) {
+  CdStatPRE(int... valore) {
     assign(valore);
     init();
   }
 
-  CdStat(String pDescr, int... valore) {
+  CdStatPRE(String pDescr, int... valore) {
     descr = pDescr;
     assign(valore);
     init();
   }
 
-  CdStat(String pDescr, List<Integer> valore) {
+  CdStatPRE(String pDescr, List<Integer> valore) {
     descr = pDescr;
     assign(valore);
     init();
   }
 
-  CdStat(String pCodice, String pDescr) {
+  CdStatPRE(String pCodice, String pDescr) {
     codice = pCodice;
     descr = pDescr;
     cods = Utils.stringToIntArray(pCodice, ".");
@@ -91,7 +91,7 @@ class CdStat implements Comparable<CdStat>, Cloneable {
     return liCods;
   }
 
-  public void addNodo(CdStat nodo) {
+  public void addNodo(CdStatPRE nodo) {
     // 1)  verifico che il nodo sia congruo e di parentela corretta
     if (null == nodo)
       return;
@@ -122,17 +122,17 @@ class CdStat implements Comparable<CdStat>, Cloneable {
     }
     // 5) discendo la gerarchia per trovare il figlio piu basso
     String mioProssimoFiglio = Utils.arrayToString(nodo.getCods().subList(0, this.getLivello() + 1), ".");
-    CdStat figlio = find(mioProssimoFiglio);
+    CdStatPRE figlio = find(mioProssimoFiglio);
     if (null == figlio) {
-      figlio = new CdStat(nodo.getCods().subList(0, this.getLivello() + 1).stream().mapToInt(Integer::intValue).toArray());
-      figlio = new CdStat(mioProssimoFiglio, "*no nodo*");
+      figlio = new CdStatPRE(nodo.getCods().subList(0, this.getLivello() + 1).stream().mapToInt(Integer::intValue).toArray());
+      figlio = new CdStatPRE(mioProssimoFiglio, "*no nodo*");
       figli.add(figlio);
     }
     figlio.addNodo(nodo);
   }
 
   // FIXME: da completare con l'inclusione della ROOT
-  public void spostaNodo(CdStat nodoDa, CdStat nodoA) {
+  public void spostaNodo(CdStatPRE nodoDa, CdStatPRE nodoA) {
     @SuppressWarnings("unused") String szMsg = null;
     List<Integer> codsRisult = new ArrayList<Integer>();
     List<Integer> codsDa = nodoDa.getCods();
@@ -149,22 +149,22 @@ class CdStat implements Comparable<CdStat>, Cloneable {
         Utils.arrayToString(codsRisult, ".")));
   }
 
-  public CdStat find(String pCodice) {
+  public CdStatPRE find(String pCodice) {
     if (null == pCodice || pCodice.isBlank())
       return null;
-    CdStat cds = new CdStat(pCodice, "*no nodo*");
+    CdStatPRE cds = new CdStatPRE(pCodice, "*no nodo*");
     return find(cds);
   }
 
-  public CdStat find(CdStat cds) {
+  public CdStatPRE find(CdStatPRE cds) {
     if (null == cds)
       return null;
     if (this.equals(cds))
       return this;
     if (null == figli)
       return null;
-    CdStat trov = null;
-    for (CdStat lcd : figli) {
+    CdStatPRE trov = null;
+    for (CdStatPRE lcd : figli) {
       trov = lcd.find(cds);
       if (null != trov)
         return trov;
@@ -186,7 +186,7 @@ class CdStat implements Comparable<CdStat>, Cloneable {
     psb.append(String.format("%s%-20s  %s", pTab, codice, descr));
     if (null != figli) {
       String szTab = pTab + "  ";
-      for (CdStat f : figli) {
+      for (CdStatPRE f : figli) {
         f.toString(psb, szTab);
       }
     }
@@ -206,12 +206,12 @@ class CdStat implements Comparable<CdStat>, Cloneable {
       return true;
     if (obj == null || getClass() != obj.getClass())
       return false;
-    CdStat other = (CdStat) obj;
+    CdStatPRE other = (CdStatPRE) obj;
     return codice.equals(other.codice);
   }
 
   @Override
-  public int compareTo(CdStat o) {
+  public int compareTo(CdStatPRE o) {
     // la radice è sempre minore di tutti gli altri
     if (cods.size() == 1 && cods.get(0) == 0)
       return -1;
@@ -231,17 +231,17 @@ class CdStat implements Comparable<CdStat>, Cloneable {
 
   @Override
   public Object clone() throws CloneNotSupportedException {
-    CdStat cloned = new CdStat(descr, cods);
+    CdStatPRE cloned = new CdStatPRE(descr, cods);
     if (this.figli != null) {
       //      figli.forEach(f -> {
       //        try {
-      //          cloned.addNodo((CdStat) f.clone());
+      //          cloned.addNodo((CdStatPRE) f.clone());
       //        } catch (CloneNotSupportedException e) {
       //          e.printStackTrace();
       //        }
       //      });
-      for (CdStat figlio : this.figli)
-        cloned.addNodo((CdStat) figlio.clone());
+      for (CdStatPRE figlio : this.figli)
+        cloned.addNodo((CdStatPRE) figlio.clone());
     }
     return cloned;
   }

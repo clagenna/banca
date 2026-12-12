@@ -24,11 +24,11 @@ import javafx.concurrent.Task;
 import javafx.scene.control.Alert.AlertType;
 import lombok.Getter;
 import lombok.Setter;
-import sm.clagenna.banca.dati.CodStat;
 import sm.clagenna.banca.dati.Consts;
 import sm.clagenna.banca.dati.DataModel;
 import sm.clagenna.banca.dati.GuessCodStat;
 import sm.clagenna.banca.dati.RigaBanca;
+import sm.clagenna.banca.dati.cds.CodStat;
 import sm.clagenna.banca.javafx.LoadBancaMainApp;
 import sm.clagenna.banca.sql.ConstsSQL;
 import sm.clagenna.banca.sql.ISQLGest;
@@ -153,7 +153,7 @@ public class AnalizzaCodStats extends Task<String> implements ChangeListener<Str
         GuessCodStat gcds = new GuessCodStat(id, idFile, tipo, dtmov, dare, avere, cardid, descr, null, null, null, false);
         if (sim.percent() >= dblPercIndovina) {
           String codstat = phr.getKey();
-          CodStat cds = model.getCodStatData().find(codstat);
+          CodStat cds = model.getRadiceCds().find(codstat);
           String codstDescr = "???";
           if (null != cds)
             codstDescr = cds.getDescr();
@@ -202,7 +202,7 @@ public class AnalizzaCodStats extends Task<String> implements ChangeListener<Str
   public void changed(ObservableValue<? extends String> observable, String oldValue, String newValue) {
     if (observable instanceof StringProperty szp) {
       if (szp.getName().equals(GuessCodStat.COL_CODSTAT)) {
-        CodStat cds = model.getCodStatData().find(newValue);
+        CodStat cds = model.getRadiceCds().find(newValue);
         if (null == cds) {
           // System.out.println("CodStat.changed()=NULL");
           String szMsg = String.format("Il codice Statistico \"%s\" *NON* esiste !", newValue);

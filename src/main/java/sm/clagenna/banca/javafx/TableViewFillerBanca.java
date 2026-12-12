@@ -215,8 +215,8 @@ public class TableViewFillerBanca extends TableViewFiller {
     return szVal;
   }
 
-  public void tableViewFilled() {
-    model.fineTotaliCodstat();
-  }
+//  public void tableViewFilled() {
+//    model.fineTotaliCodstat();
+//  }
 
 }

@@ -95,6 +95,7 @@ public class Consts {
   public static final String PROP_DEBUG_QRY           = "showStmtQry";
   public static final String PROP_CDST_DIM_COL1       = "cdstt.col1";
   public static final String PROP_CDST_DIM_COL2       = "cdstt.col2";
+  public static final String PROP_CDST_DIM_QTAMOVS    = "cdstt.qtamovs";
   public static final String PROP_CDST_DIM_DARE       = "cdstt.dare";
   public static final String PROP_CDST_DIM_AVERE      = "cdstt.avere";
   public static final String PROP_CDST_DIM_SALDO      = "cdstt.saldo";

@@ -16,6 +16,7 @@ import com.opencsv.exceptions.CsvException;
 
 import lombok.Getter;
 import lombok.Setter;
+import sm.clagenna.banca.dati.cds.CodStat;
 import sm.clagenna.banca.sql.SqlGest;
 import sm.clagenna.banca.sql.SqlGestFactory;
 import sm.clagenna.stdcla.sql.DBConn;
@@ -23,9 +24,8 @@ import sm.clagenna.stdcla.sql.Dataset;
 import sm.clagenna.stdcla.sql.DtsRow;
 import sm.clagenna.stdcla.utils.Utils;
 
-public class TreeCodStat {
-  private static final Logger        s_log = LogManager.getLogger(TreeCodStat.class);
-  private static final DecimalFormat fmt   = new DecimalFormat("00,00");
+public class TreeCodStatOLD {
+  private static final Logger        s_log = LogManager.getLogger(TreeCodStatOLD.class);
 
   @Getter @Setter
   private Path                 fileCodStats;
@@ -40,11 +40,11 @@ public class TreeCodStat {
   @Getter
   private SqlGest              sqlGest;
 
-  public TreeCodStat() {
+  public TreeCodStatOLD() {
     init();
   }
 
-  public TreeCodStat(CodStat p_no) {
+  public TreeCodStatOLD(CodStat p_no) {
     init();
     root = p_no;
   }
@@ -98,24 +98,24 @@ public class TreeCodStat {
     }
     return root;
   }
-
-  private CodStat translate(Object ob1, Object ob2, Object ob3) {
-    CodStat cds = new CodStat();
-    if (Utils.isValue(ob1)) {
-      cds.assign((int) ob1, 0, 0);
-      return cds;
-    }
-    if (Utils.isValue(ob2) && (Double) ob2 != 0) {
-      Double dbl = (Double) ob2;
-      String cat2 = fmt.format(dbl).replace('.', ',');
-      String arr[] = cat2.split(",");
-      cds.assign(Integer.parseInt(arr[0]), Integer.parseInt(arr[1]), 0);
-      return cds;
-    }
-    String arr[] = ((String) ob3).split("\\.");
-    cds.assign(Integer.parseInt(arr[0]), Integer.parseInt(arr[1]), Integer.parseInt(arr[2]));
-    return cds;
-  }
+//
+//  private CodStat translate(Object ob1, Object ob2, Object ob3) {
+//    CodStat cds = new CodStat();
+//    if (Utils.isValue(ob1)) {
+//      cds.assign((int) ob1, 0, 0);
+//      return cds;
+//    }
+//    if (Utils.isValue(ob2) && (Double) ob2 != 0) {
+//      Double dbl = (Double) ob2;
+//      String cat2 = fmt.format(dbl).replace('.', ',');
+//      String arr[] = cat2.split(",");
+//      cds.assign(Integer.parseInt(arr[0]), Integer.parseInt(arr[1]), 0);
+//      return cds;
+//    }
+//    String arr[] = ((String) ob3).split("\\.");
+//    cds.assign(Integer.parseInt(arr[0]), Integer.parseInt(arr[1]), Integer.parseInt(arr[2]));
+//    return cds;
+//  }
 
   public CodStat readTreeCodStats() {
     if (null != root)
@@ -125,7 +125,7 @@ public class TreeCodStat {
     for (CodStat cdst : liCodStats) {
       add(cdst);
     }
-    s_log.debug("TreeCodStat: added {} nodes", liCodStats.size());
+    s_log.debug("TreeCodStatOLD: added {} nodes", liCodStats.size());
     return root;
   }
 
@@ -172,10 +172,10 @@ public class TreeCodStat {
    * Restituisce il nodo della tree che ha il codice statistico uguale (o
    * quasi!) a quello passato come parametro (viene passato il parser di codice
    * statistico prima).
-   * 
+   *
    * @param string
    *          Codice statistico da cercare
-   * 
+   *
    * @return Il nodo della tree che ha il codice statistico uguale a quello
    *         passato come parametro.
    */
@@ -251,7 +251,7 @@ public class TreeCodStat {
   /**
    * Restituisce la lista dei nodi della tree che hanno (anche in parte) la
    * descrizione uguale a quella passata come parametro.
-   * 
+   *
    * @param p_descr
    *          Descrizione statistica da cercare
    * @return La lista dei nodi della tree che hanno la descrizion statistica a

@@ -1,7 +1,7 @@
 package prova.files;
 
 import sm.clagenna.banca.dati.DataModel;
-import sm.clagenna.banca.dati.TreeCodStat;
+import sm.clagenna.banca.dati.cds.TreeCodStat;
 import sm.clagenna.stdcla.utils.sys.ex.AppPropsException;
 import sm.clagenna.stdcla.utils.AppProperties;
 

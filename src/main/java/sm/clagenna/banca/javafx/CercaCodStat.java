@@ -21,10 +21,10 @@ import javafx.scene.control.TextField;
 import javafx.scene.input.KeyCode;
 import javafx.scene.input.KeyEvent;
 import javafx.stage.Stage;
-import sm.clagenna.banca.dati.CodStat;
 import sm.clagenna.banca.dati.Consts;
 import sm.clagenna.banca.dati.DataModel;
-import sm.clagenna.banca.dati.TreeCodStat;
+import sm.clagenna.banca.dati.cds.CodStat;
+import sm.clagenna.banca.dati.cds.TreeCodStat;
 import sm.clagenna.stdcla.javafx.IStartApp;
 import sm.clagenna.stdcla.javafx.JFXUtils;
 import sm.clagenna.stdcla.utils.AppProperties;
@@ -136,7 +136,7 @@ public class CercaCodStat implements Initializable, IStartApp, PropertyChangeLis
     String szDesc = txParola.getText();
     if (Utils.isValue(szDesc) && szDesc.length() >= 2) {
       Platform.runLater(() -> {
-        List<CodStat> li = treeData.getList(szDesc);
+        List<CodStat> li = treeData.toList(szDesc);
         tblCodstat.getItems().clear();
         tblCodstat.getItems().addAll(li);
       });

@@ -11,6 +11,7 @@ import org.apache.logging.log4j.Logger;
 import javafx.collections.ObservableList;
 import javafx.scene.control.TableColumn;
 import lombok.Data;
+import sm.clagenna.banca.dati.cds.CodStat;
 import sm.clagenna.banca.javafx.EColsTableView;
 import sm.clagenna.stdcla.sql.DBConn;
 import sm.clagenna.stdcla.utils.ParseData;

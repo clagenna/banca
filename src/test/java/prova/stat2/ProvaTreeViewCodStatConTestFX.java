@@ -14,26 +14,27 @@ import javafx.scene.control.TreeCell;
 import javafx.scene.control.TreeItem;
 import javafx.scene.control.TreeView;
 import javafx.stage.Stage;
+import sm.clagenna.banca.dati.cds.CodStat;
 
 @ExtendWith(ApplicationExtension.class)
-public class AtecoTreeViewFxTest {
+public class ProvaTreeViewCodStatConTestFX {
 
     @Start
     void start(Stage stage) {
         // Riusa la stessa UI della demo
-        new AtecoTreeViewDemo().start(stage);
+        new ProvaTreeViewCodStat().start(stage);
     }
 
     @SuppressWarnings("unchecked")
-    private TreeView<CdStat2> tree(FxRobot robot) {
+    private TreeView<CodStat> tree(FxRobot robot) {
         return robot.lookup("#tree").queryAs(TreeView.class);
     }
 
     @Test
     void laRadiceEMostrataEdEspansa(FxRobot robot) {
-        TreeItem<CdStat2> root = tree(robot).getRoot();
+        TreeItem<CodStat> root = tree(robot).getRoot();
 
-        assertEquals(CdStat2.CSZ_COD_RADICE, root.getValue().getCodice());
+        assertEquals(CodStat.CSZ_COD_RADICE, root.getValue().getCodice());
         assertTrue(root.isExpanded());
         assertEquals(3, root.getChildren().size());
     }
@@ -44,7 +45,7 @@ public class AtecoTreeViewFxTest {
         // Cerca la cella che contiene il nodo "02" e ci clicca sopra
         TreeCell<?> cella = (TreeCell<?>) robot.lookup(".tree-cell")
                 .match(n -> n instanceof TreeCell<?> c
-                        && c.getItem() instanceof CdStat2 a
+                        && c.getItem() instanceof CodStat a
                         && codiceNodo.equals(a.getCodice()))
                 .query();
 
@@ -58,7 +59,7 @@ public class AtecoTreeViewFxTest {
 
     @Test
     void selezioneProgrammaticaMostraITotaliAggregati(FxRobot robot) {
-        TreeView<CdStat2> tree = tree(robot);
+        TreeView<CodStat> tree = tree(robot);
 
         // Le modifiche allo stato della UI vanno fatte nel thread JavaFX
         robot.interact(() -> tree.getSelectionModel().select(1)); // nodo "01"
@@ -71,7 +72,7 @@ public class AtecoTreeViewFxTest {
 
     @Test
     void collassareLaRadiceNascondeIFigli(FxRobot robot) {
-        TreeView<CdStat2> tree = tree(robot);
+        TreeView<CodStat> tree = tree(robot);
 
         robot.interact(() -> tree.getRoot().setExpanded(false));
 

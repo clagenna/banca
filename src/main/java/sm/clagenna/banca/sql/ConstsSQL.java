@@ -172,6 +172,14 @@ public class ConstsSQL {
           ,descrstat=?
       WHERE idCodStat=?""";
 
+  public static final String QRY_SQLSERVER_STATISTICA_CODSTATS_IN_MOVS = """
+            SELECT cds.codstat, COUNT(*) qtaMovimenti FROM movimenti mo
+        INNER JOIN CodiciStat cds
+         ON mo.idCodStat=cds.idCodStat
+       WHERE mo.idCodstat IS NOT NULL
+      GROUP BY cds.codstat
+      ORDER BY cds.codstat
+            """;
   // ------------------------------------------------------------------------------
   // -------------------------------  ImpFile  ---------------------------------
   public static final String QRY_SQLSERVER_SEL_ImpFiles = """

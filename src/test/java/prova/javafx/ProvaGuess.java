@@ -35,13 +35,11 @@ import javafx.scene.input.KeyEvent;
 import javafx.stage.Modality;
 import javafx.stage.Stage;
 import javafx.stage.WindowEvent;
-import sm.clagenna.banca.dati.CodStat;
 import sm.clagenna.banca.dati.Consts;
 import sm.clagenna.banca.dati.DataModel;
 import sm.clagenna.banca.dati.GuessCodStat;
-
 import sm.clagenna.banca.dati.RigaBanca;
-import sm.clagenna.banca.dati.TreeCodStat;
+import sm.clagenna.banca.dati.cds.CodStat;
 import sm.clagenna.banca.dati.llm.PhraseComparator;
 import sm.clagenna.stdcla.javafx.JFXUtils;
 import sm.clagenna.stdcla.sql.DBConn;
@@ -49,10 +47,10 @@ import sm.clagenna.stdcla.sql.DBConnFactory;
 import sm.clagenna.stdcla.sql.Dataset;
 import sm.clagenna.stdcla.sql.DtsRow;
 import sm.clagenna.stdcla.sql.EServerId;
-import sm.clagenna.stdcla.utils.sys.ex.AppPropsException;
 import sm.clagenna.stdcla.utils.AppProperties;
 import sm.clagenna.stdcla.utils.ParseData;
 import sm.clagenna.stdcla.utils.Utils;
+import sm.clagenna.stdcla.utils.sys.ex.AppPropsException;
 
 public class ProvaGuess extends Application implements PropertyChangeListener {
 
@@ -108,7 +106,7 @@ public class ProvaGuess extends Application implements PropertyChangeListener {
 
   private Stage           primaryStage;
   private ProvaGuess      controller;
-  private DataModel  data;
+  private DataModel       model;
   private AppProperties   props;
   private DBConn          connSQL;
   private String          parolaFiltro;
@@ -232,7 +230,7 @@ public class ProvaGuess extends Application implements PropertyChangeListener {
   }
 
   private void apriProperties() {
-    data = new DataModel();
+    model = new DataModel();
     AppProperties.setSingleton(false);
     DBConnFactory.setSingleton(false);
     try {
@@ -242,8 +240,8 @@ public class ProvaGuess extends Application implements PropertyChangeListener {
       e.printStackTrace();
       System.exit(1957);
     }
-    data.initApp(props);
-    data.addPropertyChangeListener(this);
+    model.initApp(props);
+    model.addPropertyChangeListener(this);
   }
 
   private void buildForm() {
@@ -523,14 +521,15 @@ public class ProvaGuess extends Application implements PropertyChangeListener {
 
   private List<RigaBanca> leggiDb(String szQry) {
     List<RigaBanca> li = new ArrayList<RigaBanca>();
-    TreeCodStat cdss = data.getCodStatData();
+    CodStat radice = model.getRadiceCds();
+
     try (Dataset dts = new Dataset(connSQL)) {
       dts.executeQuery(szQry);
       for (DtsRow row : dts.getRighe()) {
         RigaBanca rb = new RigaBanca();
         rb.setRigaid((Integer) row.get(GuessCodStat.COL_ID));
         rb.setTiporec((String) row.get(GuessCodStat.COL_TIPO));
-        rb.setDtmov(ParseData.toLocalDateTime((Timestamp) row.get(GuessCodStat.COL_DTMOV )));
+        rb.setDtmov(ParseData.toLocalDateTime((Timestamp) row.get(GuessCodStat.COL_DTMOV)));
         rb.setDtval(ParseData.toLocalDateTime((Timestamp) row.get(GuessCodStat.COL_DTVAL)));
         rb.setDare((Double) row.get(GuessCodStat.COL_DARE));
         rb.setAvere((Double) row.get(GuessCodStat.COL_AVERE));
@@ -538,7 +537,7 @@ public class ProvaGuess extends Application implements PropertyChangeListener {
         rb.setDescr((String) row.get(GuessCodStat.COL_DESCR));
         rb.setCodstat((String) row.get(GuessCodStat.COL_CODSTAT));
         if (Utils.isValue(rb.getCodstat())) {
-          CodStat cds = cdss.find(rb.getCodstat());
+          CodStat cds = radice.find(rb.getCodstat());
           rb.setCdsdescr(cds.getDescr());
         }
         li.add(rb);

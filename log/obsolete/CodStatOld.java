@@ -13,41 +13,41 @@ import lombok.Getter;
 import lombok.Setter;
 import sm.clagenna.stdcla.utils.Utils;
 
-public class CodStat implements Comparable<CodStat>, Cloneable {
-  private static final Logger s_log = LogManager.getLogger(CodStat.class);
+public class CodStatOld implements Comparable<CodStatOld>, Cloneable {
+  private static final Logger s_log = LogManager.getLogger(CodStatOld.class);
 
   @Getter @Setter
-  private int    idCodStat;
+  private int             idCodStatOld;
   @Getter @Setter
-  private int          cod1;
+  private int             cod1;
   @Getter @Setter
-  private int          cod2;
+  private int             cod2;
   @Getter @Setter
-  private int          cod3;
+  private int             cod3;
   @Getter @Setter
-  private String codice;
+  private String          codice;
   @Getter @Setter
-  private String descr;
+  private String          descr;
   @Getter @Setter
-  private int          livello;
+  private int             livello;
   @Getter @Setter
-  private double       totdare;
+  private double          totdare;
   @Getter @Setter
-  private double       totavere;
-  private CodStat      father;
+  private double          totavere;
+  private CodStatOld      father;
   @Getter @Setter
-  private boolean      matched;
+  private boolean         matched;
   @Getter
-  private Set<CodStat> figli;
+  private Set<CodStatOld> figli;
 
-  public CodStat() {
+  public CodStatOld() {
     livello = 0;
   }
 
-  public CodStat(int idCd, String cods, String desc) {
-    this.assign(CodStat.parse(cods));
-    // la parse torna un nuovo CodStat senza idCodStat
-    idCodStat = idCd;
+  public CodStatOld(int idCd, String cods, String desc) {
+    this.assign(CodStatOld.parse(cods));
+    // la parse torna un nuovo CodStatOld senza idCodStatOld
+    idCodStatOld = idCd;
     descr = desc;
   }
 
@@ -67,20 +67,20 @@ public class CodStat implements Comparable<CodStat>, Cloneable {
     }
   }
 
-  public void assign(CodStat p_cds) {
-    setIdCodStat(p_cds.idCodStat);
+  public void assign(CodStatOld p_cds) {
+    setIdCodStatOld(p_cds.idCodStatOld);
     assign(p_cds.cod1, p_cds.cod2, p_cds.cod3);
     setDescr(p_cds.descr);
     if (null == figli)
-      figli = new TreeSet<CodStat>();
+      figli = new TreeSet<CodStatOld>();
     if (null != p_cds.figli)
       figli.addAll(p_cds.figli);
   }
 
-  public void delete(CodStat lcd) {
+  public void delete(CodStatOld lcd) {
     if (null == figli || figli.size() == 0)
       return;
-    List<CodStat> trov = figli //
+    List<CodStatOld> trov = figli //
         .stream() //
         .filter(s -> s.getCodice().equals(lcd.getCodice())) //
         .collect(Collectors.toList());
@@ -89,16 +89,16 @@ public class CodStat implements Comparable<CodStat>, Cloneable {
   }
 
   public boolean isInDB() {
-    return Utils.isValue(idCodStat);
+    return Utils.isValue(idCodStatOld);
   }
 
-  public CodStat getFather() {
+  public CodStatOld getFather() {
     if (null == father)
       System.out.printf("%s father null\n", getCodice());
     return father;
   }
 
-  public void setFather(CodStat p) {
+  public void setFather(CodStatOld p) {
     father = p;
   }
 
@@ -106,7 +106,7 @@ public class CodStat implements Comparable<CodStat>, Cloneable {
     if (null != figli)
       figli.clear();
     figli = null;
-    idCodStat = cod1 = cod2 = cod3 = livello = 0;
+    idCodStatOld = cod1 = cod2 = cod3 = livello = 0;
     descr = null;
     matched = false;
     totavere = 0d;
@@ -120,18 +120,18 @@ public class CodStat implements Comparable<CodStat>, Cloneable {
     totavere = totdare = 0;
     if (null == figli)
       return;
-    for (CodStat fig : figli)
+    for (CodStatOld fig : figli)
       fig.clearTotali();
   }
 
-  public static CodStat parse(String szCod) {
+  public static CodStatOld parse(String szCod) {
     if (null == szCod)
       return null;
     String[] arr = szCod.split("\\.");
     int nl = arr.length;
     if (nl <= 0)
       return null;
-    CodStat cds = new CodStat();
+    CodStatOld cds = new CodStatOld();
     int cd1 = 0, cd2 = 0, cd3 = 0;
     if (nl >= 1) {
       cd1 = Integer.parseInt(arr[0]);
@@ -159,11 +159,11 @@ public class CodStat implements Comparable<CodStat>, Cloneable {
     totdare += p_dare;
     if (null != father)
       father.somma(p_dare, p_avere);
-    //System.out.printf("CodStat2.somma(%s)\n", toString());
+    //System.out.printf("CodStatOld2.somma(%s)\n", toString());
   }
 
   public void somma(String pCdsCodice, Double dare, Double avere) {
-    CodStat nodo = find(pCdsCodice);
+    CodStatOld nodo = find(pCdsCodice);
     if (Utils.isValue(nodo))
       nodo.somma(dare, avere);
     else
@@ -176,18 +176,18 @@ public class CodStat implements Comparable<CodStat>, Cloneable {
     return true;
   }
 
-  public CodStat getPadre() {
-    CodStat ret = null;
+  public CodStatOld getPadre() {
+    CodStatOld ret = null;
     if (null != father)
       return father;
     switch (livello) {
       case 3:
-        ret = new CodStat();
+        ret = new CodStatOld();
         ret.assign(cod1, cod2, 0);
         break;
 
       case 2:
-        ret = new CodStat();
+        ret = new CodStatOld();
         ret.assign(cod1, 0, 0);
         break;
       default:
@@ -196,24 +196,24 @@ public class CodStat implements Comparable<CodStat>, Cloneable {
     return ret;
   }
 
-  public CodStat getCodice(int liv) {
-    CodStat ret = null;
+  public CodStatOld getCodice(int liv) {
+    CodStatOld ret = null;
     // se cerco codice di stesso livello, allora sono io stesso!
     if (liv == livello)
       return this;
     switch (liv) {
       case 3:
-        ret = new CodStat();
+        ret = new CodStatOld();
         ret.assign(cod1, cod2, cod3);
         break;
 
       case 2:
-        ret = new CodStat();
+        ret = new CodStatOld();
         ret.assign(cod1, cod2, 0);
         break;
 
       case 1:
-        ret = new CodStat();
+        ret = new CodStatOld();
         ret.assign(cod1, 0, 0);
         break;
       default:
@@ -222,7 +222,7 @@ public class CodStat implements Comparable<CodStat>, Cloneable {
     return ret;
   }
 
-  public List<CodStat> getList() {
+  public List<CodStatOld> getList() {
     return getList(null);
   }
 
@@ -234,8 +234,8 @@ public class CodStat implements Comparable<CodStat>, Cloneable {
    * @param p_descr
    * @return
    */
-  public List<CodStat> getList(String p_descr) {
-    List<CodStat> li = new ArrayList<CodStat>();
+  public List<CodStatOld> getList(String p_descr) {
+    List<CodStatOld> li = new ArrayList<CodStatOld>();
     String szDes = null;
     if (Utils.isValue(p_descr))
       szDes = p_descr.toLowerCase();
@@ -243,8 +243,8 @@ public class CodStat implements Comparable<CodStat>, Cloneable {
     return li;
   }
 
-  private List<CodStat> getList(List<CodStat> p_li, CodStat nod, String p_descr) {
-    CodStat cdst = null;
+  private List<CodStatOld> getList(List<CodStatOld> p_li, CodStatOld nod, String p_descr) {
+    CodStatOld cdst = null;
     if (Utils.isValue(getDescr()) && Utils.isValue(p_descr)) {
       if (getDescr().toLowerCase().contains(p_descr))
         cdst = this;
@@ -253,7 +253,7 @@ public class CodStat implements Comparable<CodStat>, Cloneable {
       p_li.add(cdst);
     if (null == figli)
       return p_li;
-    for (CodStat cds : figli)
+    for (CodStatOld cds : figli)
       p_li = cds.getList(p_li, cds, p_descr);
     return p_li;
   }
@@ -263,10 +263,10 @@ public class CodStat implements Comparable<CodStat>, Cloneable {
    * modello fornito (<code>p_ob</code>)
    *
    * @param p_ob
-   *          altro {@link CodStat} di riferimento
+   *          altro {@link CodStatOld} di riferimento
    * @return
    */
-  public boolean hasChanged(CodStat p_ob) {
+  public boolean hasChanged(CodStatOld p_ob) {
     if (null == p_ob)
       return false;
     if ( (cod1 != p_ob.cod1) || (cod2 != p_ob.cod2) || (cod3 != p_ob.cod3))
@@ -293,20 +293,20 @@ public class CodStat implements Comparable<CodStat>, Cloneable {
     return isMatched();
   }
 
-  public CodStat find(String p_cds) {
-    CodStat lcds = CodStat.parse(p_cds);
+  public CodStatOld find(String p_cds) {
+    CodStatOld lcds = CodStatOld.parse(p_cds);
     return find(lcds);
   }
 
-  public CodStat find(CodStat cds) {
+  public CodStatOld find(CodStatOld cds) {
     if (null == cds)
       return null;
     if (this.equals(cds))
       return this;
     if (null == figli)
       return null;
-    CodStat trov = null;
-    for (CodStat lcd : figli) {
+    CodStatOld trov = null;
+    for (CodStatOld lcd : figli) {
       trov = lcd.find(cds);
       if (null != trov)
         return trov;
@@ -321,10 +321,10 @@ public class CodStat implements Comparable<CodStat>, Cloneable {
     return size;
   }
 
-  public int add(CodStat elem) {
+  public int add(CodStatOld elem) {
     if (null == figli)
-      figli = new TreeSet<CodStat>();
-    List<CodStat> found = figli.stream().filter(s -> s.equals(elem)).toList();
+      figli = new TreeSet<CodStatOld>();
+    List<CodStatOld> found = figli.stream().filter(s -> s.equals(elem)).toList();
     int indx = found.size();
     if (indx <= 0) {
       figli.add(elem);
@@ -337,16 +337,16 @@ public class CodStat implements Comparable<CodStat>, Cloneable {
     return indx;
   }
 
-  public List<CodStat> toList() {
-    List<CodStat> li = new ArrayList<>();
+  public List<CodStatOld> toList() {
+    List<CodStatOld> li = new ArrayList<>();
     walk(li);
     return li;
   }
 
-  private void walk(List<CodStat> p_li) {
+  private void walk(List<CodStatOld> p_li) {
     p_li.add(this);
     if (getSize() > 1) {
-      for (CodStat el : figli) {
+      for (CodStatOld el : figli) {
         el.walk(p_li);
       }
     }
@@ -363,7 +363,7 @@ public class CodStat implements Comparable<CodStat>, Cloneable {
         , Utils.formatDouble(totdare), Utils.formatDouble(totavere), getDescr()));
     p_sb.append("\n");
     if (null != figli) {
-      for (CodStat fi : getFigli())
+      for (CodStatOld fi : getFigli())
         fi.printAll(p_sb, nesting + 1);
     }
     return p_sb;
@@ -373,13 +373,13 @@ public class CodStat implements Comparable<CodStat>, Cloneable {
   public boolean equals(Object obj) {
     if (null == this.codice || null == obj)
       return false;
-    if (obj instanceof CodStat o)
+    if (obj instanceof CodStatOld o)
       return this.codice.equals(o.codice);
     return false;
   }
 
   @Override
-  public int compareTo(CodStat o) {
+  public int compareTo(CodStatOld o) {
     if (null == o || this.cod1 < o.cod1)
       return -1;
     // livello 1
@@ -424,7 +424,7 @@ public class CodStat implements Comparable<CodStat>, Cloneable {
     sb.append(szTab);
     sb.append(toStringEx()).append("\n");
     if (null != figli) {
-      for (CodStat cds : figli) {
+      for (CodStatOld cds : figli) {
         sb.append(cds.toExpanded(liv + 1, sb));
       }
     }
@@ -442,7 +442,7 @@ public class CodStat implements Comparable<CodStat>, Cloneable {
 
   @Override
   public Object clone() throws CloneNotSupportedException {
-    CodStat newc = new CodStat(idCodStat, codice, descr);
+    CodStatOld newc = new CodStatOld(idCodStatOld, codice, descr);
     newc.figli = figli;
     newc.father = father;
     newc.totavere = totavere;

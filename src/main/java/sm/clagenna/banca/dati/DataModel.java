@@ -12,6 +12,7 @@ import java.nio.file.Paths;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
+import java.util.Map;
 import java.util.stream.Collectors;
 
 import org.apache.logging.log4j.LogManager;
@@ -21,9 +22,11 @@ import javafx.application.Application.Parameters;
 import javafx.application.Platform;
 import javafx.scene.Scene;
 import javafx.scene.control.Alert.AlertType;
+import javafx.scene.control.TreeItem;
 import lombok.Data;
 import lombok.Getter;
 import lombok.Setter;
+import sm.clagenna.banca.dati.cds.CodStat;
 import sm.clagenna.banca.dati.csv.CsvFileContainer;
 import sm.clagenna.banca.dati.strt.StartOptions;
 import sm.clagenna.banca.javafx.EColsTableView;
@@ -54,15 +57,16 @@ public class DataModel implements IStartApp, PropertyChangeListener {
   private AppProperties         props;
   private DBConn                dbConn;
   private ISQLGest              sqlgest;
-  // private Stage              primaryStage;
-  private String skin;
-  private URL    mainCSS;
-  private Scene  padreCercaCodstat;
-
-  private TreeitemCodStat  codStatData;
-  private CsvFileContainer contCsv;
-  private Path             lastDir;
-  private CardidAssoc      associd;
+  private String                skin;
+  private URL                   mainCSS;
+  private Scene                 padreCercaCodstat;
+  /** radice del albero CodStat */
+  private CodStat               radiceCds;
+  private Map<String, Integer>  mapStatCds;
+  private TreeItem<CodStat>     codStatData;
+  private CsvFileContainer      contCsv;
+  private Path                  lastDir;
+  private CardidAssoc           associd;
 
   // questa lo fa la dbconn.setShowStatement(true)
   //  private boolean              debugQryFilter;
@@ -82,6 +86,7 @@ public class DataModel implements IStartApp, PropertyChangeListener {
   private ScartaDescr          scartaDescr;
   private List<EColsTableView> excludeCols;
   private IStartApp            mainApp;
+
 
   public DataModel() {
     if (null != inst) {
@@ -122,7 +127,10 @@ public class DataModel implements IStartApp, PropertyChangeListener {
   public void initApp(AppProperties p_props) {
     startOptz = new StartOptions();
     startOptz.initApp(p_props);
-    propsFile = startOptz.getCurrStrtOptz().getPropFile().toAbsolutePath().toString();
+    if (null != propsFile)
+      startOptz.getCurrStrtOptz().setPropFile(Paths.get(propsFile));
+    else
+      propsFile = startOptz.getCurrStrtOptz().getPropFile().toAbsolutePath().toString();
     if (null == propsFile) {
       if (params != null) {
         String szProps = params.getNamed().get("props");
@@ -161,6 +169,7 @@ public class DataModel implements IStartApp, PropertyChangeListener {
       if ( !sz.contains(sep))
         sep = ",";
       excludeCols = new ArrayList<>();
+
       List<String> li = Arrays.asList(sz.toLowerCase().split(sep));
       for (String coln : li)
         excludeCols.add(EColsTableView.parse(coln));
@@ -168,7 +177,7 @@ public class DataModel implements IStartApp, PropertyChangeListener {
     associd = new CardidAssoc();
     associd.load(props);
     if (null != dbConn.getConn())
-      refreshCodstatData();
+      readCodStatData();
   }
 
   private void openProperties() {
@@ -290,11 +299,12 @@ public class DataModel implements IStartApp, PropertyChangeListener {
       //        props.setProperty(CSZ_PROP_DATAFILECDS, sz);
       //        break;
 
-      case Consts.EVT_DBCODSTAT_CHANGED:
-        CodStat cdsLavoro = (CodStat) evt.getNewValue();
-        refreshCodstatData();
-        codStatData.setCodStat(cdsLavoro.getCodice());
-        break;
+      // FIXME lavoro sul nodo mostrato nella vista, quindi non devo rinfrescare la tree dei CodStat
+      //      case Consts.EVT_DBCODSTAT_CHANGED:
+      //        CodStat cdsLavoro = (CodStat) evt.getNewValue();
+      //        refreshCodstatData();
+      //        codStatData.setCodStat(cdsLavoro.getCodice());
+      //        break;
     }
 
   }
@@ -322,30 +332,50 @@ public class DataModel implements IStartApp, PropertyChangeListener {
    *
    * @return
    */
-  public TreeitemCodStat refreshCodstatData() {
-    codStatData = new TreeitemCodStat();
-    codStatData.readTreeCodStats();
+  public TreeItem<CodStat> readCodStatData() {
+    // 1) creo la radice dei CodStat
+    radiceCds = new CodStat();
+    // 2) leggo tutti i CodStat e le statistiche dal DB 
+    SqlGest sqlg = (SqlGest) sqlgest;
+    List<CodStat> li = sqlg.getListCodStat();
+    mapStatCds = sqlg.getMapStatisticaCodStatInMov();
+    // 3) carico la radice con i dati dal DB (anche l'ultimo con "99")
+    li.forEach(cds -> cds.setQtaMovs(mapStatCds.getOrDefault(cds.getCodice(), 0)));
+    li.forEach(cds -> radiceCds.addNodo(cds));
+    // 4) creo il TreeItem da dare alla vista TreeTableView
+    codStatData = costruisciTreeItem(radiceCds);
     return codStatData;
   }
 
+  public TreeItem<CodStat> costruisciTreeItem(CodStat no) {
+    TreeItem<CodStat> item = new TreeItem<>(no);
+    item.setExpanded(true);
+    no.getFigli().forEach(f -> item.getChildren().add(costruisciTreeItem(f)));
+    return item;
+  }
+
   public void azzeraRifACodStat() {
-    sqlgest.azzeraIdCodStats();
-    refreshCodstatData();
+    sqlgest.azzeraIdCodStats(null);
+    readCodStatData();
   }
 
   public void azzeraTotaliCodStat() {
-    codStatData.clearTotali();
+    radiceCds.clearTotale();
   }
 
   public void aggiornaTotaliCodStat2(String szCodStat, Number dareX, Number avereX) {
     if (null == dareX || null == avereX)
       return;
     var szCdS = szCodStat == null ? "99" : szCodStat;
-    codStatData.getRoot().somma(szCdS, dareX.doubleValue(), avereX.doubleValue());
-  }
-
-  public void fineTotaliCodstat() {
-    firePropertyChange(Consts.EVT_TOTCODSTAT, "-1", codStatData.getCodStat());
+    // codStatData.addImporto(szCdS, dareX, avereX);
+    CodStat cds = radiceCds.find(CodStat.normalizza(szCdS));
+    if (null == cds)
+      cds = radiceCds.find("99");
+    if (null != cds) {
+      cds.addDare(dareX.doubleValue());
+      cds.addAvere(avereX.doubleValue());
+    } else
+      s_log.warn("CodStat {} non trovato per aggiornamento Totali", szCodStat);
   }
 
   public boolean isPadreCercaCodstat(Scene sc) {

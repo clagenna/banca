@@ -22,10 +22,10 @@ import org.apache.logging.log4j.Logger;
 
 import lombok.Getter;
 import lombok.Setter;
-import sm.clagenna.banca.dati.CodStat;
 import sm.clagenna.banca.dati.Consts;
 import sm.clagenna.banca.dati.DataModel;
 import sm.clagenna.banca.dati.RigaBanca;
+import sm.clagenna.banca.dati.cds.CodStat;
 import sm.clagenna.banca.dati.csv.CsvImpFile;
 import sm.clagenna.banca.javafx.EColsTableView;
 import sm.clagenna.stdcla.sql.DBConn;
@@ -768,10 +768,15 @@ public abstract class SqlGest implements ISQLGest, PropertyChangeListener {
    * tabella dei codici statistici (CodiciStat) da un file da leggere.
    */
   @Override
-  public int getQtaIdCodstatsInMov() {
+  public int getQtaIdCodstatsInMov(List<CodStat> pliCds) {
     int retQta = -1;
     Connection conn = dbconn.getConn();
-    try (Statement stmt = conn.createStatement(); ResultSet rs = stmt.executeQuery(getQryQtaIdCodstat())) {
+    String qry = getQryQtaIdCodstat();
+    if ( null != pliCds && pliCds.size() > 0) {
+      String szIds = pliCds.stream().map(s -> String.valueOf(s.getIdCodStat())).collect(Collectors.joining(","));
+      qry += String.format(" AND idCodStat IN (%s)", szIds);
+    } 
+    try (Statement stmt = conn.createStatement(); ResultSet rs = stmt.executeQuery(qry)) {
       while (rs.next()) {
         retQta = rs.getInt(1);
       }
@@ -855,7 +860,7 @@ public abstract class SqlGest implements ISQLGest, PropertyChangeListener {
   public String deleteCodStat(CodStat cds) {
     String szRet = null;
     if (null == cds || cds.getIdCodStat() == 0) {
-      szRet = String.format("Insufficienti info per cancellare <br/>%s", null != cds ? cds.toStringEx() : "*null*");
+      szRet = String.format("Insufficienti info per cancellare <br/>%s", null != cds ? cds.toString() : "*null*");
       return szRet;
     }
 
@@ -870,8 +875,10 @@ public abstract class SqlGest implements ISQLGest, PropertyChangeListener {
       int k = 1;
       dbconn.setStmtInt(stmtDelCodStat, k++, cds.getIdCodStat());
       int qta = stmtDelCodStat.executeUpdate();
-      if (qta > 0)
-        szRet = String.format("Cancellato %s", cds.toStringEx());
+      if (qta > 0) {
+        szRet = String.format("Cancellato %s", cds.toString());
+        cds.setDeletedFromDB(true);
+      }
     } catch (SQLException e) {
       getLog().error("Query {}; err={}", getQryDELCodstat(), e.getMessage(), e);
     }
@@ -885,9 +892,13 @@ public abstract class SqlGest implements ISQLGest, PropertyChangeListener {
    * @return
    */
   @Override
-  public int azzeraIdCodStats() {
+  public int azzeraIdCodStats(List<CodStat> liIdCds) {
     int qtaRecs = -1;
     String qry = getQryAzzeraIdCodStats();
+    if ( liIdCds != null && liIdCds.size() > 0) {
+      String szIds = liIdCds.stream().map(s -> String.valueOf(s.getIdCodStat())).collect(Collectors.joining(","));
+      qry += String.format(" WHERE idCodStat IN (%s)", szIds);
+    }
     Connection conn = dbconn.getConn();
     try (PreparedStatement stmtAzzeraIdCds = conn.prepareStatement(qry)) {
       qtaRecs = stmtAzzeraIdCds.executeUpdate();
@@ -895,6 +906,22 @@ public abstract class SqlGest implements ISQLGest, PropertyChangeListener {
       getLog().error("Errore AZZERAMENTO riferimenti codstat con err={}", e.getMessage());
     }
     return qtaRecs;
+  }
+  
+  public Map<String, Integer> getMapStatisticaCodStatInMov() {
+    Map<String, Integer> mapCds = new TreeMap<>(String.CASE_INSENSITIVE_ORDER);
+    String qry = ConstsSQL.QRY_SQLSERVER_STATISTICA_CODSTATS_IN_MOVS;
+    Connection conn = dbconn.getConn();
+    try (Statement stmt = conn.createStatement(); ResultSet rs = stmt.executeQuery(qry)) {
+      while (rs.next()) {
+        String codstat = rs.getString(1);
+        int qta = rs.getInt(2);
+        mapCds.put(codstat, qta);
+      }
+    } catch (SQLException e) {
+      getLog().error("Query {}; err={}", qry, e.getMessage(), e);
+    }
+    return mapCds;
   }
 
   public int deleteAllCodStats() {
