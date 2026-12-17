@@ -2,6 +2,7 @@ package prova.stat2;
 
 import java.beans.PropertyChangeEvent;
 import java.beans.PropertyChangeListener;
+import java.io.IOException;
 import java.math.BigDecimal;
 import java.net.URL;
 import java.nio.file.Files;
@@ -23,8 +24,10 @@ import javafx.beans.value.ObservableValue;
 import javafx.collections.ObservableList;
 import javafx.event.ActionEvent;
 import javafx.fxml.FXML;
+import javafx.fxml.FXMLLoader;
 import javafx.fxml.Initializable;
 import javafx.geometry.Pos;
+import javafx.scene.Parent;
 import javafx.scene.Scene;
 import javafx.scene.control.Alert.AlertType;
 import javafx.scene.control.Button;
@@ -46,12 +49,14 @@ import javafx.scene.input.Dragboard;
 import javafx.scene.input.KeyCode;
 import javafx.scene.input.KeyEvent;
 import javafx.scene.input.TransferMode;
+import javafx.stage.Modality;
 import javafx.stage.Stage;
 import lombok.Getter;
 import lombok.Setter;
 import sm.clagenna.banca.dati.Consts;
 import sm.clagenna.banca.dati.DataModel;
 import sm.clagenna.banca.dati.cds.CodStat;
+import sm.clagenna.banca.javafx.CodStatModView;
 import sm.clagenna.banca.sql.SqlGest;
 import sm.clagenna.stdcla.javafx.IStartApp;
 import sm.clagenna.stdcla.javafx.JFXUtils;
@@ -62,7 +67,8 @@ import sm.clagenna.stdcla.utils.Utils;
 import sm.clagenna.stdcla.utils.sys.ex.DatasetException;
 
 public class CodStatView implements Initializable, IStartApp, PropertyChangeListener {
-  private static final Logger s_log = LogManager.getLogger(CodStatView.class);
+  private static final Logger s_log        = LogManager.getLogger(CodStatView.class);
+  public static final String  CSZ_FXMLNAME = "CodStatView.fxml";
 
   @FXML
   private Button                               btCercaFile;
@@ -103,10 +109,12 @@ public class CodStatView implements Initializable, IStartApp, PropertyChangeList
   private Path              importFile;
   private String            styMatchDescr;
 
-  @Getter
-  private Scene             myScene;
-  private Stage             lstage;
-  private TreeItem<CodStat> lastSelTricds;
+  @Getter @Setter
+  private Scene          myScene;
+  private Stage          lstage;
+  private CodStatModView modTreeView;
+  private CodStat        lastSelCodStat;
+  private Stage          stageModCodStat;
 
   public CodStatView() {
     styMatchDescr = "gold";
@@ -122,10 +130,11 @@ public class CodStatView implements Initializable, IStartApp, PropertyChangeList
   public void initApp(AppProperties p_props) {
     model = DataModel.getInst();
     props = model.getProps();
+    model.addPropertyChangeListener(this);
     s_log.debug("CodStatView.initApp() - props:{}", model.getPropsFile());
     radiceCds = model.getRadiceCds();
-    costruisciTreeView();
     impostaLaForm();
+    costruisciTreeView();
     impostaMenuContestuale();
     txDescr.textProperty().addListener((obj, old, nv) -> txDescrSel(obj, old, nv));
   }
@@ -194,22 +203,53 @@ public class CodStatView implements Initializable, IStartApp, PropertyChangeList
       }
     });
     btImportFile.setDisable(true);
-
     if (lstage != null)
       lstage.setOnCloseRequest(_ -> {
         closeApp(props);
       });
     getMyScene().setOnKeyPressed(e -> premutoTasto(e));
     getMyScene().setOnKeyReleased(e -> rilascioTasto(e));
-
   }
 
   private void costruisciTreeView() {
     System.out.println("CodStatView.costruisciTreeView()");
     creaColsTreeView(props);
     enableDragAndDrop();
+    // lo ha gia fatto il model.initApp(props);
+    // codStatData = model.costruisciTreeItem(radiceCds);
+    codStatData = model.getCodStatData();
+    treeview.setRoot(codStatData);
+    creaSelectionEvent();
+  }
+
+  private void refreshTreeCodstat() {
+    System.out.println("CodStatView.refreshTreeCodstat()");
     codStatData = model.costruisciTreeItem(radiceCds);
     treeview.setRoot(codStatData);
+    treeview.refresh();
+  }
+
+  private void creaSelectionEvent() {
+    System.out.println("CodStatView.creaSelectionEvent()");
+    // Listener per selezione nodo e diffusione del codice Stat selezionato
+    treeview.getSelectionModel().selectedItemProperty().addListener((_, _, nv) -> {
+      System.out.printf("CodStatView SelectionEvent(%s)\n", null != nv ? nv.getValue().getCodice() : "*null*");
+      if (null != nv && nv.getValue().getNodNum() > 0) { // scarto la radice che ha nodNum=0
+        lastSelCodStat = nv.getValue();
+        String sel = lastSelCodStat.getCodice();
+        model.setCodStat(sel);
+        Platform.runLater(() -> {
+          model.firePropertyChange(Consts.EVT_CERCACODSTAT, null, lastSelCodStat);
+        });
+        if (ckFiltra.isSelected()) {
+          Platform.runLater(() -> {
+            treeView_filtra((Object) null);
+          });
+        }
+        // System.out.printf("CodStatView.impostaTreeView(\"%s\")\n", CodStat2);
+      }
+    });
+
   }
 
   private void creaColsTreeView(AppProperties p_props) {
@@ -222,7 +262,7 @@ public class CodStatView implements Initializable, IStartApp, PropertyChangeList
     vv = p_props.getDoubleProperty(Consts.PROP_CDST_DIM_COL2);
     if (vv > 0)
       colDescr.setPrefWidth(vv);
-    
+
     colonnaIntero(colQtaMovs, CodStat::getQtaMovs);
     vv = p_props.getDoubleProperty(Consts.PROP_CDST_DIM_QTAMOVS);
     if (vv > 0)
@@ -250,7 +290,6 @@ public class CodStatView implements Initializable, IStartApp, PropertyChangeList
    */
   private TreeTableColumn<CodStat, BigDecimal> colonnaImporto(TreeTableColumn<CodStat, BigDecimal> col,
       Function<CodStat, BigDecimal> valore, boolean evidenziaNegativi) {
-
     col.setCellValueFactory(cd -> new ReadOnlyObjectWrapper<>(valore.apply(cd.getValue().getValue())));
     col.setPrefWidth(110);
     col.setCellFactory(_ -> new TreeTableCell<>() {
@@ -270,11 +309,14 @@ public class CodStatView implements Initializable, IStartApp, PropertyChangeList
         String szImp = Utils.formatImporto(v);
         setText(szImp);
         setAlignment(Pos.CENTER_RIGHT);
-        setStyle(evidenziaNegativi && v.signum() < 0 ? "-fx-text-fill: firebrick; -fx-font-weight: bold" : "");
+        if (evidenziaNegativi)
+          setStyle(evidenziaNegativi && v.signum() < 0 ? "-fx-text-fill: firebrick; -fx-font-weight: bold"
+              : "-fx-text-fill: darkgreen; -fx-font-weight: bold");
       }
     });
     return col;
   }
+
   /**
    * Colonna numerica allineata a destra; opzionalmente evidenzia i valori
    * negativi.
@@ -365,8 +407,7 @@ public class CodStatView implements Initializable, IStartApp, PropertyChangeList
         if (nodoSorgente != null && nodoDestinazione != null && nodoSorgente != nodoDestinazione) {
           radiceCds.spostaNodo(nodoSorgente, nodoDestinazione);
           // Ricostruisci l'albero
-          codStatData = model.costruisciTreeItem(radiceCds);
-          treeview.setRoot(codStatData);
+          refreshTreeCodstat();
           success = true;
         }
 
@@ -394,15 +435,15 @@ public class CodStatView implements Initializable, IStartApp, PropertyChangeList
 
   @FXML
   Object premutoTasto(KeyEvent p_e) {
-    System.out.println("CodStatView.premutoTasto()");
-    System.out.printf("CodstatView.premutoTasto(%s, cc=%s)=%s\n", p_e.getCode().toString(), p_e.getCharacter(), p_e.toString());
+    // System.out.println("CodStatView.premutoTasto()");
+    // System.out.printf("CodstatView.premutoTasto(%s, cc=%s)=%s\n", p_e.getCode().toString(), p_e.getCharacter(), p_e.toString());
     KeyCode key = p_e.getCode();
     switch (key) {
       case ENTER:
         break;
       case F5:
         // btCercaFileClick(null);
-        // refreshTreeCodstat();
+        // refreshTreeCodstat()
         break;
       case CONTROL:
       case SHIFT:
@@ -429,8 +470,7 @@ public class CodStatView implements Initializable, IStartApp, PropertyChangeList
     switch (key) {
       case ENTER:
       case F5:
-        codStatData = model.costruisciTreeItem(radiceCds);
-        treeview.setRoot(codStatData);
+        refreshTreeCodstat();
         break;
       case CONTROL:
       case SHIFT:
@@ -483,12 +523,13 @@ public class CodStatView implements Initializable, IStartApp, PropertyChangeList
   }
 
   private void settaImportFile(Path path, boolean bSetTx) {
-    System.out.printf("CodStatView.settaImportFile(%s)\n", null != path ? path.toString() : "*null*");
+    String szMsg = String.format("CodStatView: setta Import File = %s", null != path ? path.toString() : "*null*");
+    // System.out.println(szMsg);
+    s_log.debug(szMsg);
     setImportFile(path);
     if (bSetTx)
       txFileCodStat.setText(path.toString());
     btImportFile.setDisable( !Files.exists(path, LinkOption.NOFOLLOW_LINKS));
-
   }
 
   private void enableMenuContestuale(boolean bEna) {
@@ -499,18 +540,21 @@ public class CodStatView implements Initializable, IStartApp, PropertyChangeList
 
   /**
    * Filtra i movimenti in base al codice Stat selezionato dal menu contestuale
-   * dell'albero dei codici statistici MenuItem("Filtra Movimenti");
+   * dell'albero dei codici statistici MenuItem("Filtra Movimenti");<br/>
+   * Oppure se e' check-ato il check box {@link #ckFiltra} allora filtra i
+   * movimenti in base al click su ogni codice Stat selezionato nell'albero dei
+   * codici statistici.
    *
    * @param value
    */
   private void treeView_filtra(Object value) {
-    lastSelTricds = treeview.getSelectionModel().getSelectedItem();
-    CodStat cds = null;
-    if (null != lastSelTricds) {
-      cds = lastSelTricds.getValue();
-      System.out.printf("CodStatView.treeView_filtra(%s)", cds.getCodice());
+    lastSelCodStat = treeview.getSelectionModel().getSelectedItem().getValue();
+    if (null != lastSelCodStat) {
+      String szMsg = String.format("CodStatView.treeView_filtra emiss. evento %s (\"%s\")", Consts.EVT_FILTER_CODSTAT,
+          lastSelCodStat.getCodice());
+      s_log.debug(szMsg);
+      model.firePropertyChange(Consts.EVT_FILTER_CODSTAT, null, lastSelCodStat);
     }
-    model.firePropertyChange(Consts.EVT_FILTER_CODSTAT, null, cds);
   }
 
   /**
@@ -526,59 +570,52 @@ public class CodStatView implements Initializable, IStartApp, PropertyChangeList
       MessageDialog.messageDialog(AlertType.WARNING, "Non ho un codice Stat valido da modificare");
       return;
     }
-    // FIXME da qui in poi c'era il codice per aprire la finestra di modifica dei codici statistici, ma è stato commentato.
-    MessageDialog.messageDialog(AlertType.WARNING,
-        "Non ho implementato la modifica dei codici statistici<br/>quindi non posso aprire la finestra di modifica");
-    //    URL url = getClass().getResource(ModTreeCodStat.CSZ_FXMLNAME);
-    //    if (url == null)
-    //      url = getClass().getClassLoader().getResource(ModTreeCodStat.CSZ_FXMLNAME);
-    //    Parent radice;
-    //    modTreeView = null;
-    //    try {
-    //      FXMLLoader fxmlLoad = new FXMLLoader(url);
-    //      //      radice = FXMLLoader.load(url);
-    //      radice = fxmlLoad.load();
-    //      modTreeView = fxmlLoad.getController();
-    //    } catch (IOException e) {
-    //      s_log.error("Errore caricamento FXML {}", ModTreeCodStat.CSZ_FXMLNAME, e);
-    //      return;
-    //    }
-    //
-    //    stageModCodStat = new Stage();
-    //    Scene scene = new Scene(radice, 444, 211);
-    //    stageModCodStat.setScene(scene);
-    //    stageModCodStat.initOwner(lstage);
-    //    stageModCodStat.initModality(Modality.APPLICATION_MODAL);
-    //    stageModCodStat.setTitle("Modifica dei Codici Statistici");
-    //    stageModCodStat.setX(20.);
-    //    stageModCodStat.setY(20.);
-    //    JFXUtils.readPosStage(stageModCodStat, mainProps, Consts.PROP_POSVIEW_modcodstat);
-    //    // assumo che il codice Stat selezionato sia valido, altrimenti non avrei potuto aprire la finestra di modifica
-    //    // TreeItem<CodStat> ticds = treeview.getSelectionModel().getSelectedItem();
-    //    //    if (null == cds && null != ticds)
-    //    //      cds = ticds.getValue();
-    //    CodStat cdsLavoro = null;
-    //    try {
-    //      cdsLavoro = null != cds ? (CodStat) cds.clone() : null;
-    //    } catch (CloneNotSupportedException e) {
-    //      e.printStackTrace();
-    //    }
-    //    if (modTreeView != null) {
-    //      modTreeView.setMyScene(scene);
-    //
-    //      if (bModif) {
-    //        // vado in modifica dello stesso codice Stat, passo la copia di lavoro
-    //        modTreeView.setCdsLavoro(cdsLavoro);
-    //      } else {
-    //        cdsLavoro.setCod3(0);
-    //        cdsLavoro = model.getCodStatData().findFirstFreeCode(cdsLavoro);
-    //        cdsLavoro.setIdCodStat(0);
-    //        cdsLavoro.setDescr("");
-    //        modTreeView.setCdsLavoro(cdsLavoro);
-    //      }
-    //      modTreeView.initApp(mainProps);
-    //    }
-    //    stageModCodStat.show();
+    URL url = getClass().getResource(ModTreeCodStat.CSZ_FXMLNAME);
+    if (url == null)
+      url = getClass().getClassLoader().getResource(ModTreeCodStat.CSZ_FXMLNAME);
+    Parent radice;
+    modTreeView = null;
+    try {
+      FXMLLoader fxmlLoad = new FXMLLoader(url);
+      //      radice = FXMLLoader.load(url);
+      radice = fxmlLoad.load();
+      modTreeView = fxmlLoad.getController();
+    } catch (IOException e) {
+      s_log.error("Errore caricamento FXML {}", ModTreeCodStat.CSZ_FXMLNAME, e);
+      return;
+    }
+
+    stageModCodStat = new Stage();
+    Scene scene = new Scene(radice, 444, 211);
+    stageModCodStat.setScene(scene);
+    stageModCodStat.initOwner(lstage);
+    stageModCodStat.initModality(Modality.APPLICATION_MODAL);
+    stageModCodStat.setTitle("Modifica dei Codici Statistici");
+    stageModCodStat.setX(20.);
+    stageModCodStat.setY(20.);
+    JFXUtils.readPosStage(stageModCodStat, props, Consts.PROP_POSVIEW_modcodstat);
+    // assumo che il codice Stat selezionato sia valido, altrimenti non avrei potuto aprire la finestra di modifica
+    // TreeItem<CodStat> ticds = treeview.getSelectionModel().getSelectedItem();
+    //    if (null == cds && null != ticds)
+    //      cds = ticds.getValue();
+    CodStat cdsLavoro = null != cds ? (CodStat) cds.clone() : null;
+    if (modTreeView != null) {
+      modTreeView.setMyScene(scene);
+      if (bModif) {
+        // vado in modifica dello stesso codice Stat, passo la copia di lavoro
+        modTreeView.setCdsLavoro(cdsLavoro);
+        modTreeView.setModeModifica(true);
+      } else {
+        // vado in inserimento di un nuovo codice Stat, passo una copia di lavoro
+        cdsLavoro = cdsLavoro.findFirstFreeCode();
+        // cdsLavoro = model.getCodStatData().findFirstFreeCode(cdsLavoro);
+        // cdsLavoro.setIdCodStat(0);
+        // cdsLavoro.setDescr("");
+        modTreeView.setCdsLavoro(cdsLavoro);
+      }
+      modTreeView.initApp(props);
+    }
+    stageModCodStat.show();
   }
 
   /**
@@ -650,71 +687,6 @@ public class CodStatView implements Initializable, IStartApp, PropertyChangeList
     MessageDialog.messageDialog(AlertType.INFORMATION, szMsg);
   }
 
-  //  private void treeView_esportaCSV_OLD() {
-  //    boolean bErr = false;
-  //    CodStat radiceCds = model.getRadiceCds();
-  //    //    int annoComp = model.getAnnoComp();
-  //    //    if ( ! (Utils.isValue(annoComp) && null != radiceCds)) {
-  //    //      MessageDialog.messageDialog(AlertType.WARNING, "Mi manca l'anno competenza e la query per formare il nome da esportare");
-  //    //      return;
-  //    //    }
-  //    String szNow = ParseData.formatDate(LocalDateTime.now()).replace(' ', '_').replace(':', '-');
-  //    String szCsvFile = String.format("CodStat_Estratto_%s.csv", szNow);
-  //    TreeItem<CodStat> root = model.getCodStatData();
-  //    try (BufferedWriter writer = new BufferedWriter(new FileWriter(szCsvFile))) {
-  //      writer.append("sep=;");
-  //      writer.newLine();
-  //      //writer.append(";".repeat(3));
-  //      writer.append("cat1;cat2;cat3;Descrizione;Dare;Avere;Saldo");
-  //      writer.newLine();
-  //      scriviRigaTreeCodstat(writer, root.getValue());
-  //      bErr = false;
-  //    } catch (IOException e) {
-  //      s_log.error("Errore scrittura  CSV: {}, err={}", szCsvFile, e.getMessage());
-  //      bErr = true;
-  //    }
-  //    if ( !bErr)
-  //      MessageDialog.messageDialog(AlertType.INFORMATION, String.format("Scritto CodStat CSV : %s", szCsvFile));
-  //  }
-  //
-  //  private void scriviRigaTreeCodstat(BufferedWriter wr, CodStat cds) {
-  //    final String sep = ";";
-  //    StringBuilder sb = new StringBuilder();
-  //    if (Utils.isValue(cds.getDescr())) {
-  //      String szCod = cds.getCodice();
-  //      int liv1 = cds.getLivello() - 1;
-  //      int liv2 = 4 - cds.getLivello();
-  //
-  //      String szTabs1 = "";
-  //      String szTabs2 = "";
-  //      if (liv1 > 0)
-  //        szTabs1 = sep.repeat(liv1);
-  //      if (liv2 > 0)
-  //        szTabs2 = sep.repeat(liv2);
-  //      sb.append(szTabs1).append(szCod).append(szTabs2);
-  //      sb.append(cds.getDescr()).append(sep);
-  //      String szDa = !cds.getDare().equals(BigDecimal.ZERO) ? Utils.formatDouble(cds.getDare()) : "";
-  //      String szAv = !cds.getAvere().equals(BigDecimal.ZERO) ? Utils.formatDouble(cds.getAvere()) : "";
-  //      double saldo = !cds.getSaldo().equals(BigDecimal.ZERO) ? cds.getSaldo().doubleValue() : 0.;
-  //      String szSa = saldo != 0 ? Utils.formatDouble(saldo) : "";
-  //
-  //      sb.append(szDa).append(sep);
-  //      sb.append(szAv).append(sep);
-  //      sb.append(szSa).append(sep);
-  //
-  //      try {
-  //        wr.append(sb.toString());
-  //        wr.newLine();
-  //      } catch (IOException e) {
-  //        s_log.error("Errore scrittura Riga CSV: {}", sb.toString());
-  //      }
-  //    }
-  //    Set<CodStat> figl = cds.getFigli();
-  //    if (null == figl || figl.size() == 0)
-  //      return;
-  //    figl.stream().forEach(s -> scriviRigaTreeCodstat(wr, s));
-  //  }
-
   private void treeView_esportaCSV() {
     CodStat radiceCds = model.getRadiceCds();
     String szNow = ParseData.formatDate(LocalDateTime.now()).replace(' ', '_').replace(':', '-');
@@ -735,26 +707,77 @@ public class CodStatView implements Initializable, IStartApp, PropertyChangeList
 
   @Override
   public void propertyChange(PropertyChangeEvent evt) {
-    System.out.println("CodStatView.propertyChange()");
+    String szEvtId = evt.getPropertyName();
+    System.out.printf("CodStatView.propertyChange(\"%s\")\n", szEvtId);
+    Object obj = evt.getNewValue();
+    switch (szEvtId) {
+
+      case Consts.EVT_CHANGESKIN:
+        changeSkin();
+        break;
+
+      case Consts.EVT_TREECODSTAT_CHANGED:
+        if (obj instanceof CodStat cds) {
+          s_log.debug("CodStatView.propertyChange() - EVT_TREECODSTAT_CHANGED, cds={}", cds.toString());
+          refreshTreeCodstat();
+        }
+        break;
+
+      case Consts.EVT_CLOSE_WIN:
+        forceClose();
+        break;
+
+      default:
+        break;
+    }
 
   }
 
   @Override
   public void changeSkin() {
-    //
-
+    URL mainCSS = model.getMainCSS();
+    if (null == mainCSS || null == myScene)
+      return;
+    myScene.getStylesheets().clear();
+    myScene.getStylesheets().add(mainCSS.toExternalForm());
   }
 
   @Override
-  public void closeApp(AppProperties p_props) {
-    System.out.println("CodStatView.closeApp()");
-
+  public void closeApp(AppProperties p_p) {
+    if (null == props)
+      return;
+    model.removePropertyChangeListener(this);
+    radiceCds = null;
+    codStatData = null;
+    if (myScene == null) {
+      s_log.error("Il campo Scene risulta = **null**");
+      return;
+    }
+    JFXUtils.savePosStage(lstage, props, Consts.PROP_POSview_codstatView);
+    double vv = colCodStat.getWidth();
+    props.setProperty(Consts.PROP_CDST_DIM_COL1, Integer.valueOf((int) vv));
+    vv = colDescr.getWidth();
+    props.setProperty(Consts.PROP_CDST_DIM_COL2, Integer.valueOf((int) vv));
+    vv = colQtaMovs.getWidth();
+    props.setProperty(Consts.PROP_CDST_DIM_QTAMOVS, Integer.valueOf((int) vv));
+    vv = colTotDare.getWidth();
+    props.setProperty(Consts.PROP_CDST_DIM_DARE, Integer.valueOf((int) vv));
+    vv = colTotAvere.getWidth();
+    props.setProperty(Consts.PROP_CDST_DIM_AVERE, Integer.valueOf((int) vv));
+    vv = colSaldo.getWidth();
+    props.setProperty(Consts.PROP_CDST_DIM_SALDO, Integer.valueOf((int) vv));
+    props = null;
   }
 
   @Override
   public void forceClose() {
-    System.out.println("CodStatView.forceClose()");
-
+    if (null == lstage)
+      return;
+    if (Platform.isFxApplicationThread()) {
+      lstage.close();
+    } else {
+      Platform.runLater(lstage::close);
+    }
   }
 
 }

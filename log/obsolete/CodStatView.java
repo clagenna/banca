@@ -71,16 +71,16 @@ import sm.clagenna.stdcla.utils.Utils;
 
 public class CodStatView implements Initializable, IStartApp, PropertyChangeListener {
   // FIXTO aggiungere bottone refresh da file di properties: Fatto con F5
-  // FIXTO gestire (Shift/Cntrl) + Doppio Click per aggiungere un codstat figlio 
+  // FIXTO gestire (Shift/Cntrl) + Doppio Click per aggiungere un codstat figlio
   // FIXTO ??? aggiungere tabella del codici statistici alimentati da CodStat2.properties (per fare che'?)
   // FIXME Proponi un checkbox per permette di filtrare su click di riga
-  
+
   // FIXTO Alessandro: Se faccio doppio-click nella riga evidenziata, entra in modalità modifica ma non si vede nulla. Non ti permette di chiudere la finestra
   // FIXME Alessandro: Database multipli: Il programma entra sempre con l'ultimo database caricato precedentemente ma dovrebbe esserci un opzione per poter cambiare database (es. Database Ale, Comune, Tizio, Caio).
   // FIXME Alessandro: Database Unificati: se volessi vedere il riepilogo delle voci di costo di più database, potrebbe essere utile avere un DB che unifica tutti i precedenti. Da valutare cosa succede quando hai cod. stat. uguali e diversi
   // FIXME Alessandro: Spostamento cod. stat. ramificati: se provo a spostare un cod. stat. con figli in una posizione che non è permesso, il programma deve avvisarmi che non posso farlo (es. cod. stat. in livello 4, 5 ecc..)
   // FIXME Alessandro: Variante: se posso però spostare un livello padre nel rispetto dei requisiti, deve trasferirmi anche i figli.
-  
+
   private static final Logger s_log = LogManager.getLogger(CodStatView.class);
 
   public static final String CSZ_FXMLNAME = "CodStatView.fxml";
@@ -567,7 +567,7 @@ public class CodStatView implements Initializable, IStartApp, PropertyChangeList
    * Se scrivo un pezzo di testo nel text box della descrizione di CodStat
    * ({@link #txDescr} allora evidenzio ed espando tutti quei nodi che hanno
    * quel pezzo di testo
-   * 
+   *
    * @param obj
    * @param old
    * @param nv
@@ -853,7 +853,7 @@ public class CodStatView implements Initializable, IStartApp, PropertyChangeList
 
       case Consts.EVT_DBCODSTAT_CHANGED:
         break;
-        
+
       case Consts.EVT_CLOSE_WIN:
         forceClose();
         break;

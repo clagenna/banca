@@ -14,13 +14,12 @@ import sm.clagenna.stdcla.utils.AppProperties;
 
 public class ProvaCodStatView extends Application {
   private static final Logger s_log                   = LogManager.getLogger(ProvaCodStatView.class);
-  private static final String CSZ_FXMLNAME            = "CodStatView.fxml";
   private static final String CSZ_PROVA_CDSVIEW_PROPS = "dati/ProvaCodStatView.properties";
 
-  private Stage       primaryStage;
-  private Scene       scene;
-  private DataModel   model;
-  private CodStatView controller;
+  private Stage         primaryStage;
+  private Scene         scene;
+  private DataModel     model;
+  private CodStatView   controller;
 
   public ProvaCodStatView() {
     //
@@ -37,6 +36,7 @@ public class ProvaCodStatView extends Application {
     scene = buildFormCodStatView();
     primaryStage.setScene(scene);
     primaryStage.setOnShown(_ -> controller.initApp(null));
+    // primaryStage.setOnHiding(_ -> controller.closeApp(null));
     primaryStage.show();
   }
 
@@ -50,13 +50,13 @@ public class ProvaCodStatView extends Application {
 
   private Scene buildFormCodStatView() {
     System.out.println("ProvaCdStat2View.buildFormCodStatView()");
-    FXMLLoader loader = new FXMLLoader(getClass().getResource(CSZ_FXMLNAME));
+    FXMLLoader loader = new FXMLLoader(getClass().getResource( CodStatView.CSZ_FXMLNAME));
     Parent root = null;
     try {
       root = loader.load();
       controller = loader.getController();
     } catch (Exception e) {
-      s_log.error("Errore caricamento FXML: " + CSZ_FXMLNAME, e);
+      s_log.error("Errore caricamento FXML: " + CodStatView.CSZ_FXMLNAME, e);
       System.exit( -1);
     }
     scene = new Scene(root);
@@ -64,6 +64,16 @@ public class ProvaCodStatView extends Application {
     primaryStage.setMinWidth(700);
     primaryStage.setMinHeight(520);
     return scene;
+  }
+
+  @Override
+  public void stop() {
+    if (model != null) {
+      AppProperties props = model.getProps();
+      model.closeApp(props);
+      model = null;
+      props.salvaSuProperties();
+    }
   }
 
   public static void main(String[] args) {

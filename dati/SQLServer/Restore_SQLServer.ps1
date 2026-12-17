@@ -3,7 +3,7 @@
 param(
     [string]$SqlInstance = 'localhost',
     [string]$DatabaseName = 'Banca',
-    [string]$BackupFile = 'd:/java/conmod/banca2/dati/SQLServer/Banca_2026-09-06.bak',
+    [string]$BackupFile = 'd:/java/conmod/banca2/dati/SQLServer/Banca_2026-12-10.bak',
     [string]$DataPath = 'F:\SQL2022\MSSQL16.MSSQLSERVER\MSSQL\DATA',
     [string]$LogPath = 'F:\SQL2022\MSSQL16.MSSQLSERVER\MSSQL\DATA'
 )

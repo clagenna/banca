@@ -45,10 +45,12 @@ public class CodStat implements Comparable<CodStat>, Cloneable {
   private CodStat            radice;
   private CodStat            padre;
   private Set<CodStat>       figli;
+  private boolean            expanded;
   private boolean            matched;
   private int                qtaStringRows;
   private ArrayList<CodStat> liDeleted;
   private boolean            deletedFromDB;
+  private boolean            modified;
 
   public CodStat() {
     clear();
@@ -79,6 +81,7 @@ public class CodStat implements Comparable<CodStat>, Cloneable {
     dare = BigDecimal.ZERO;
     avere = BigDecimal.ZERO;
     matched = false;
+    expanded = false;
   }
 
   public CodStat assign(CodStat cds) {
@@ -95,6 +98,7 @@ public class CodStat implements Comparable<CodStat>, Cloneable {
     padre = cds.getPadre();
     figli = cds.getFigli();
     matched = cds.isMatched();
+    expanded = cds.isExpanded();
     return this;
   }
 
@@ -133,6 +137,8 @@ public class CodStat implements Comparable<CodStat>, Cloneable {
     CodStat nod = addNodo(cds.getDescr(), cds.getCodice());
     nod.setIdCodStat(cds.getIdCodStat()); // id del record DB
     nod.setQtaMovs(cds.getQtaMovs()); // qta movimenti associati a quel codice statistico
+    nod.addDare(cds.getDare());
+    nod.addAvere(cds.getAvere());
     return nod;
   }
 
@@ -211,10 +217,20 @@ public class CodStat implements Comparable<CodStat>, Cloneable {
         found.setRadice(radice);
         pdr.addFiglo(found);
       }
+      // found.setExpanded(found.getLivello() == 1);
       pdr = found;
     }
     pdr.setDescr(pszDescr);
     return pdr;
+  }
+
+  public void setExpanded(boolean bv) {
+    // System.out.printf("CodStat.setExpanded(%s)\n", getCodice() + " -> " + bv);
+    CodStat curr = this;
+    while (null != curr) {
+      curr.expanded = bv;
+      curr = curr.getPadre();
+    }
   }
 
   private void addFiglo(CodStat newFiglio) {
@@ -296,6 +312,38 @@ public class CodStat implements Comparable<CodStat>, Cloneable {
     return null;
   }
 
+  /** 
+   * Cerca il primo codice libero tra i figli di questo nodo, e lo restituisce
+   * come nuovo nodo foglia con descrizione "++Nuovo Nodo++ : &lt;codice&gt;"
+   *
+   * @return il nuovo nodo foglia con codice libero, o null se non è stato
+   *         possibile trovarne uno
+   */
+  public CodStat findFirstFreeCode() {
+    List<Integer> li = Utils.stringToIntArray(getCodice(), ".");
+    int figNo = 1;
+    boolean libero = false;
+    while ( null != figli && !libero) {
+      libero = true;
+      for (CodStat f : figli) {
+        if (f.getNodNum() == figNo) {
+          figNo++;
+          libero = false;
+          break;
+        }
+      }
+    }
+    ArrayList<Integer> li2 = new ArrayList<Integer>(li);
+    li2.add(figNo);
+    String szFreeCod = Utils.arrayToString(li2, ".");
+    CodStat newFiglio = new CodStat(szFreeCod, "++Nuovo Nodo++ : " + szFreeCod);
+    newFiglio.setNodNum(figNo);
+    newFiglio.setLivello(getLivello() + 1);
+    newFiglio.setPadre(this);
+    newFiglio.setRadice(radice);
+    return newFiglio;
+  }
+  
   public CodStat findMatched(String p_sz) {
     clearMatched();
     if (null == p_sz || p_sz.isEmpty())
@@ -310,6 +358,10 @@ public class CodStat implements Comparable<CodStat>, Cloneable {
       }
     }
     return null;
+  }
+  
+  public boolean isInDB() {
+    return idCodStat > 0;
   }
 
   /**
@@ -388,7 +440,7 @@ public class CodStat implements Comparable<CodStat>, Cloneable {
   /**
    * Restituisce la lista dei nodi che verranno cancellati dalla radice della
    * struttura ad albero, se si cancella il nodo corrente. <br/>
-   * 
+   *
    * @return lista dei nodi che verrebbero cancellati
    */
   public List<CodStat> getPossibleDelete() {
@@ -532,7 +584,7 @@ public class CodStat implements Comparable<CodStat>, Cloneable {
   public BigDecimal getSaldo() {
     BigDecimal bdDare = null != dare ? dare : BigDecimal.ZERO;
     BigDecimal bdAvere = null != avere ? avere : BigDecimal.ZERO;
-    return bdDare.subtract(bdAvere);
+    return bdAvere.subtract(bdDare);
   }
 
   public void clearTotale() {
@@ -718,6 +770,7 @@ public class CodStat implements Comparable<CodStat>, Cloneable {
     }
   }
 
+  
   private void ricalibraCodice() {
     StringBuilder sb = new StringBuilder();
     // 1) ricostruisco il codice del nodo corrente partendo dal padre
@@ -790,4 +843,26 @@ public class CodStat implements Comparable<CodStat>, Cloneable {
     }
 
   }
+
+  @Override
+  public CodStat clone() {
+    CodStat cds = new CodStat(codice, descr);
+    cds.setIdCodStat(idCodStat);
+    cds.setNodNum(nodNum);
+    cds.setLivello(livello);
+    cds.setPadre(padre);
+    cds.setQtaMovs(qtaMovs);
+    cds.setDare(dare);
+    cds.setAvere(avere);
+    cds.setRadice(radice);
+    if (null != figli) {
+      for (CodStat figlio : figli) {
+        CodStat f = figlio.clone();
+        f.setPadre(cds);
+        cds.addFiglo(f);
+      }
+    }
+    return cds;
+  }
+
 }

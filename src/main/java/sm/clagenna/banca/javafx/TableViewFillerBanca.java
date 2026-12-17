@@ -4,6 +4,7 @@ import java.util.List;
 import java.util.Locale;
 import java.util.regex.Pattern;
 
+import javafx.application.Platform;
 import javafx.scene.control.TableCell;
 import javafx.scene.control.TableColumn;
 import javafx.scene.control.TableView;
@@ -59,7 +60,7 @@ public class TableViewFillerBanca extends TableViewFiller {
   @Override
   public boolean isExcludedCol(String p_colNam) {
     boolean bRet = super.isExcludedCol(p_colNam);
-    if (bRet || (null == myExcludeCols))
+    if (bRet || null == myExcludeCols)
       return bRet;
     EColsTableView rb = EColsTableView.parse(p_colNam);
     if (null == rb)
@@ -180,8 +181,8 @@ public class TableViewFillerBanca extends TableViewFiller {
          * if (szColName.equals(EColsTableView.dare.toString())) {
          *   // pr = pcol.
          *   Double locDare = Utils.parseDouble(szVal);
-         *   if (null != locDare && null != precDare // 
-         *       && locDare.doubleValue() != 0 // 
+         *   if (null != locDare && null != precDare //
+         *       && locDare.doubleValue() != 0 //
          *       && locDare.doubleValue() == precDare.doubleValue()) {
          *     szCss += String.format("-fx-Background-color: %s;", "gold");
          *     System.out.printf("%s) %s --> %s ( %.2f == %.2f)\n", //
@@ -189,7 +190,7 @@ public class TableViewFillerBanca extends TableViewFiller {
          *   }
          *   precDare = locDare;
          * }
-         * 
+         *
          * if (szColName.equals(EColsTableView.avere.toString())) {
          *   Double locAvere = Utils.parseDouble(szVal);
          *   if (null != locAvere && locAvere.doubleValue() != 0 && null != precDare)
@@ -203,9 +204,16 @@ public class TableViewFillerBanca extends TableViewFiller {
          */
         setText(szVal);
         setStyle(szCss);
-      };
+      }
     });
 
+  }
+
+  @Override
+  public void tableViewFilled() {
+    Platform.runLater(() -> {
+      model.firePropertyChange(Consts.EVT_TREECODSTAT_CHANGED, null, model.getRadiceCds());
+    });
   }
 
   private String cell_fmtMoney(String val) {
@@ -215,8 +223,8 @@ public class TableViewFillerBanca extends TableViewFiller {
     return szVal;
   }
 
-//  public void tableViewFilled() {
-//    model.fineTotaliCodstat();
-//  }
+  //  public void tableViewFilled() {
+  //    model.fineTotaliCodstat();
+  //  }
 
 }

@@ -14,7 +14,6 @@ import javafx.beans.property.StringProperty;
 import lombok.Getter;
 import lombok.Setter;
 import sm.clagenna.banca.dati.cds.CodStat;
-import sm.clagenna.banca.dati.cds.TreeCodStat;
 import sm.clagenna.stdcla.utils.ParseData;
 import sm.clagenna.stdcla.utils.Utils;
 
@@ -229,7 +228,7 @@ public class GuessCodStat implements Comparable<GuessCodStat> {
     // aggiorno la nuova descr del codstat
     if ( !szCds.equals(codstatOrig)) {
       DataModel cntrl = DataModel.getInst();
-      TreeCodStat cdsCntrl = cntrl.getCodStatData();
+      CodStat cdsCntrl = cntrl.getRadiceCds();
       if (null != cdsCntrl) {
         cds = cdsCntrl.find(szCds);
         if (null != cds) {

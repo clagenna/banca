@@ -103,27 +103,28 @@ public class Consts {
   /**
    * Eventi
    */
-  public static final String EVT_APP_CLOSE           = "closeApp";
-  public static final String EVT_CLOSE_WIN           = "closeWin";
-  public static final String EVT_DBCHANGE            = "dbchange";
-  public static final String EVT_SIZEDTS             = "sizedts";
-  public static final String EVT_DTSROW              = "dtsrow";
-  public static final String EVT_ENDDTSROW           = "Endrow";
-  public static final String EVT_SAVEDB              = "savedb";
-  public static final String EVT_SAVEDBROW           = "savedbrow";
-  public static final String EVT_ENDSAVEDB           = "endsavedb";
-  public static final String EVT_CHANGESKIN          = "changeskin";
-  public static final String EVT_SELCODSTAT          = "selcodstat";
-  public static final String EVT_CERCACODSTAT        = "cercacodstat";
-  public static final String EVT_NEW_QUERY_RESULT    = "dtsresult";
-  public static final String EVT_TOTCODSTAT          = "totcodstats";
-  public static final String EVT_DBCODSTAT_CHANGED   = "DBCodstat";
-  public static final String EVT_TREECODSTAT_CHANGED = "treeCodstat";
-  public static final String EVT_FILTER_CODSTAT      = "filterCodstat";
-  public static final String EVT_DATASET_CREATED     = "datasetCreated";
-  public static final String EVT_PARSECSV            = "parsecsv";
-  public static final String EVT_GUESSDATA_CREATED   = "guessdataCreated";
-  public static final String EVT_OPTZ_FILTR_CHANGE   = "optzFiltrChange";
+  public static final String EVT_APP_CLOSE            = "closeApp";
+  public static final String EVT_CLOSE_WIN            = "closeWin";
+  public static final String EVT_DBCHANGE             = "dbchange";
+  public static final String EVT_SIZEDTS              = "sizedts";
+  public static final String EVT_DTSROW               = "dtsrow";
+  public static final String EVT_ENDDTSROW            = "Endrow";
+  public static final String EVT_SAVEDB               = "savedb";
+  public static final String EVT_SAVEDBROW            = "savedbrow";
+  public static final String EVT_ENDSAVEDB            = "endsavedb";
+  public static final String EVT_CHANGESKIN           = "changeskin";
+  public static final String EVT_SELCODSTAT           = "selcodstat";
+  public static final String EVT_TOTCODSTAT           = "totcodstats";
+  public static final String EVT_DBCODSTAT_CHANGED    = "DBCodstat";
+  public static final String EVT_TREECODSTAT_SELECTED = "treeCodstatSel";
+  public static final String EVT_TREECODSTAT_CHANGED  = "treeCodstat";
+  public static final String EVT_FILTER_CODSTAT       = "filterCodstat";
+  public static final String EVT_CERCACODSTAT         = "cercacodstat";
+  public static final String EVT_NEW_QUERY_RESULT     = "dtsresult";
+  public static final String EVT_DATASET_CREATED      = "datasetCreated";
+  public static final String EVT_PARSECSV             = "parsecsv";
+  public static final String EVT_GUESSDATA_CREATED    = "guessdataCreated";
+  public static final String EVT_OPTZ_FILTR_CHANGE    = "optzFiltrChange";
 
   /*
    * Costanti per i tipi di ABICAUS
