@@ -393,7 +393,7 @@ public class GuessCodStatView implements Initializable, IStartApp, PropertyChang
     colCodstat.setOnEditCommit((TableColumn.CellEditEvent<GuessCodStat, String> t) -> { //
       var row = t.getTableView().getItems().get(t.getTablePosition().getRow());
       String szCodst = t.getNewValue();
-      CodStat cds = model.getCodStatData().find(szCodst);
+      CodStat cds = model.getRadiceCds().find(szCodst);
       if (null != cds) {
         row.setCodstat(szCodst);
         assegnaCodStatAiSelected(cds);
@@ -779,7 +779,7 @@ public class GuessCodStatView implements Initializable, IStartApp, PropertyChang
       case Consts.EVT_CHANGESKIN:
         changeSkin();
         break;
-
+      case Consts.EVT_TREECODSTAT_SELECTED:  
       case Consts.EVT_CERCACODSTAT:
       case Consts.EVT_SELCODSTAT:
         if (evt.getNewValue() instanceof CodStat cds)

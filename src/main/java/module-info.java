@@ -26,6 +26,7 @@ open module banca {
   requires org.apache.opennlp.tools;
   requires org.apache.logging.log4j;
   requires java.base;
+  // requires org.testfx.junit6;
   // requires jdk.internal.le;
  
 }

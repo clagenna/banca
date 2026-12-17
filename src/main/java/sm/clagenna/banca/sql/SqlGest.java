@@ -2,6 +2,7 @@ package sm.clagenna.banca.sql;
 
 import java.beans.PropertyChangeEvent;
 import java.beans.PropertyChangeListener;
+import java.math.BigDecimal;
 import java.nio.file.Paths;
 import java.sql.Connection;
 import java.sql.PreparedStatement;
@@ -331,12 +332,12 @@ public abstract class SqlGest implements ISQLGest, PropertyChangeListener {
   @Override
   public boolean insertMovimento(RigaBanca p_rig) {
     // FIXME Togliere il filtro quando verificata la correttezza dei dati
-    LocalDateTime dtmin = ParseData.parseData("2024-06-06 00:00:00");
-    LocalDateTime dtmax = ParseData.parseData("2024-06-06 23:59:59");
-    if (Utils.dateTimeBetween(p_rig.getDtmov(), dtmin,
-        dtmax) /* && p_rig.getAvere() == 500. */) {
-      getLog().debug("Test Doppio !! " + "WISE riga {}  ==  {}", p_rig.toString(), ParseData.formatDate(dtmax));
-    }
+    //    LocalDateTime dtmin = ParseData.parseData("2024-06-06 00:00:00");
+    //    LocalDateTime dtmax = ParseData.parseData("2024-06-06 23:59:59");
+    //    if (Utils.dateTimeBetween(p_rig.getDtmov(), dtmin,
+    //        dtmax) /* && p_rig.getAvere() == 500. */) {
+    //      getLog().debug("Test Doppio !! " + "WISE riga {}  ==  {}", p_rig.toString(), ParseData.formatDate(dtmax));
+    //    }
     // -------------------------------------------------------------------
     boolean bRet = false;
     lastRowid = -1;
@@ -513,11 +514,11 @@ public abstract class SqlGest implements ISQLGest, PropertyChangeListener {
           csvImpf.setId(res.getInt(ConstsSQL.CsvImpFile_ColNo_id));
           String szFilNam = res.getString(ConstsSQL.CsvImpFile_ColNo_filename);
           String szRelDir = res.getString(ConstsSQL.CsvImpFile_ColNo_reldir);
-//          if ( Files.exists(Paths.get(szFilNam), java.nio.file.LinkOption.NOFOLLOW_LINKS)) {
-//            csvImpf.setExists(true);
-//          } else {
-//            csvImpf.setExists(false);
-//          }
+          //          if ( Files.exists(Paths.get(szFilNam), java.nio.file.LinkOption.NOFOLLOW_LINKS)) {
+          //            csvImpf.setExists(true);
+          //          } else {
+          //            csvImpf.setExists(false);
+          //          }
           csvImpf.assignPath(Paths.get(szRelDir), Paths.get(szFilNam));
           csvImpf.setInDb(true);
           // mi fido di quello che mi restituisce il file sistem
@@ -545,17 +546,38 @@ public abstract class SqlGest implements ISQLGest, PropertyChangeListener {
     return liDbFiles;
   }
 
+  /**
+   * Scrive un record di importazione CSV nella tabella ImpFiles. <br/>
+   * Se il record esiste gia' ed e' attivo il flag overwrite, allora lo devo
+   * ignorare e mantenere le info del file esistente, questo perche su DB l'ID
+   * del file e' chiave inversa sui movimenti!.<br/>
+   * per cui se il file esiste gia' e lo sovrascrivo, poi i movimenti che fanno
+   * riferimento a quell'ID non saranno piu' validi.<br/>
+   * Inoltre essendo un FOREIGN KEY il gestore DB non lo permette<br/>
+   * Al file vengono aggiornate 2 informazioni:
+   * <ol>
+   * <li>ultagg: data e ora dell'ultimo aggiornamento</li>
+   * <li>id: viene aggiornato con l'ID del record appena inserito</li>
+   * </ol>
+   *
+   * @param ri
+   */
   @Override
   public void writeCsvImpFile(CsvImpFile ri) {
     try {
       if (existCsvImpFile(ri)) {
-        if ( !model.isOverwrite()) {
-          getLog().debug("Il CsvImpFile esiste! scarto {} ", ri.toString());
-          scarti++;
-          return;
-        }
-        deleted += deleteCsvImpFile(ri);
+        if ( !Utils.isValue(ri.getId()))
+          getLog().error("Il CsvImpFile {} esiste! ma manca il suo ID! ", ri.fullPath().toString());
+        return;
       }
+      //      if (existCsvImpFile(ri)) {
+      //        if ( !model.isOverwrite()) {
+      //          getLog().debug("Il CsvImpFile esiste! scarto {} ", ri.toString());
+      //          scarti++;
+      //          return;
+      //        }
+      //        deleted += deleteCsvImpFile(ri);
+      //      }
       insertCsvImpFile(ri);
       added++;
     } catch (Exception e) {
@@ -772,10 +794,10 @@ public abstract class SqlGest implements ISQLGest, PropertyChangeListener {
     int retQta = -1;
     Connection conn = dbconn.getConn();
     String qry = getQryQtaIdCodstat();
-    if ( null != pliCds && pliCds.size() > 0) {
+    if (null != pliCds && pliCds.size() > 0) {
       String szIds = pliCds.stream().map(s -> String.valueOf(s.getIdCodStat())).collect(Collectors.joining(","));
       qry += String.format(" AND idCodStat IN (%s)", szIds);
-    } 
+    }
     try (Statement stmt = conn.createStatement(); ResultSet rs = stmt.executeQuery(qry)) {
       while (rs.next()) {
         retQta = rs.getInt(1);
@@ -804,6 +826,8 @@ public abstract class SqlGest implements ISQLGest, PropertyChangeListener {
       stmtInsCodStat.executeUpdate();
       lastRowid = dbconn.getLastIdentity();
       cdsCurr.setIdCodStat(lastRowid);
+      cdsCurr.setModified(false);
+      cdsCurr.setExpanded(true);
     } catch (SQLException e) {
       getLog().error("Query {}; err={}", getQryMODCodstat(), e.getMessage(), e);
     }
@@ -895,7 +919,7 @@ public abstract class SqlGest implements ISQLGest, PropertyChangeListener {
   public int azzeraIdCodStats(List<CodStat> liIdCds) {
     int qtaRecs = -1;
     String qry = getQryAzzeraIdCodStats();
-    if ( liIdCds != null && liIdCds.size() > 0) {
+    if (liIdCds != null && liIdCds.size() > 0) {
       String szIds = liIdCds.stream().map(s -> String.valueOf(s.getIdCodStat())).collect(Collectors.joining(","));
       qry += String.format(" WHERE idCodStat IN (%s)", szIds);
     }
@@ -907,16 +931,24 @@ public abstract class SqlGest implements ISQLGest, PropertyChangeListener {
     }
     return qtaRecs;
   }
-  
-  public Map<String, Integer> getMapStatisticaCodStatInMov() {
-    Map<String, Integer> mapCds = new TreeMap<>(String.CASE_INSENSITIVE_ORDER);
+
+  public Map<String, CodStat> getMapStatisticaCodStatInMov() {
+    Map<String, CodStat> mapCds = new TreeMap<>(String.CASE_INSENSITIVE_ORDER);
     String qry = ConstsSQL.QRY_SQLSERVER_STATISTICA_CODSTATS_IN_MOVS;
     Connection conn = dbconn.getConn();
     try (Statement stmt = conn.createStatement(); ResultSet rs = stmt.executeQuery(qry)) {
       while (rs.next()) {
-        String codstat = rs.getString(1);
-        int qta = rs.getInt(2);
-        mapCds.put(codstat, qta);
+        int k = 1;
+        String codice = rs.getString(k++);
+        int qta = rs.getInt(k++);
+        BigDecimal dare = rs.getBigDecimal(k++);
+        BigDecimal avere = rs.getBigDecimal(k++);
+        CodStat cds = new CodStat();
+        cds.setCodice(codice);
+        cds.setQtaMovs(qta);
+        cds.setDare(dare);
+        cds.setAvere(avere);
+        mapCds.put(codice, cds);
       }
     } catch (SQLException e) {
       getLog().error("Query {}; err={}", qry, e.getMessage(), e);
@@ -1011,7 +1043,7 @@ public abstract class SqlGest implements ISQLGest, PropertyChangeListener {
     return bRet;
   }
 
-  public void updadetCodStat(CodStat cdsCurr) {
+  public void updadeCodStat(CodStat cdsCurr) {
     if (null == cdsCurr || cdsCurr.getIdCodStat() == 0)
       return;
     try {

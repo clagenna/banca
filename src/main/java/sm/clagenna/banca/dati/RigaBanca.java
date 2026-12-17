@@ -43,18 +43,20 @@ public class RigaBanca {
   private Integer       idcodstat;
   private String        cdsdescr;
   private String        localCardIdent;
-
-  private TreeitemCodStat treeCodstat;
+  private DataModel     model;
+  private CodStat       radiceCds;
 
   public RigaBanca() {
     azzera();
-    treeCodstat = DataModel.getInst().getCodStatData();
+    model = DataModel.getInst();
+    radiceCds = model.getRadiceCds();
   }
 
   public RigaBanca(String p_tipo) {
     azzera();
     setTiporec(p_tipo);
-    treeCodstat = DataModel.getInst().getCodStatData();
+    model = DataModel.getInst();
+    radiceCds = model.getRadiceCds();
   }
 
   public RigaBanca( //
@@ -67,6 +69,8 @@ public class RigaBanca {
       String p_caus, //
       String p_cardid, //
       String p_codstat) {
+    model = DataModel.getInst();
+    radiceCds = model.getRadiceCds();
     tiporec = p_tipo;
     dtmov = p_dtmov;
     dtval = p_dtval;
@@ -77,7 +81,7 @@ public class RigaBanca {
     if (Utils.isValue(p_cardid))
       setCardid(p_cardid);
     codstat = p_codstat;
-    treeCodstat = DataModel.getInst().getCodStatData();
+    radiceCds = model.getRadiceCds();
   }
 
   public void setDtmov(LocalDateTime dt) {
@@ -120,7 +124,7 @@ public class RigaBanca {
     codstat = cds;
     idcodstat = null;
     if (null != codstat) {
-      CodStat rec = treeCodstat.find(cds);
+      CodStat rec = radiceCds.find(cds);
       if (null != rec)
         idcodstat = rec.getIdCodStat();
       else

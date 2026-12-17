@@ -186,7 +186,7 @@ public class LoadBancaController implements Initializable, ILog4jReader, IStartA
     impostaTitolo();
     // vedi: https://stackoverflow.com/questions/27160951/javafx-open-another-fxml-in-the-another-window-with-button
     getStage().onCloseRequestProperty().setValue(_ -> Platform.exit());
-    
+
     lbStartUpConfig.setText(model.getStartOptz().getCurrStrtOptz().getName());
     initSplitPos(props);
     initTblFilesCSV();
@@ -686,7 +686,7 @@ public class LoadBancaController implements Initializable, ILog4jReader, IStartA
   Ctrl-R  Rescan Dirs
   Ctrl-M  Check Presenza Files
   Ctrl-Shft-I Import Sels Files
-  
+
   Ctrl-O  Opzioni
   Ctrl-Alt-S  Mosta Sovrapposizioni
   Ctrl-D  Mosta Dati

@@ -4,6 +4,7 @@ import java.beans.PropertyChangeEvent;
 import java.beans.PropertyChangeListener;
 import java.beans.PropertyChangeSupport;
 import java.io.File;
+import java.math.BigDecimal;
 import java.net.URL;
 import java.nio.file.Files;
 import java.nio.file.LinkOption;
@@ -62,7 +63,7 @@ public class DataModel implements IStartApp, PropertyChangeListener {
   private Scene                 padreCercaCodstat;
   /** radice del albero CodStat */
   private CodStat               radiceCds;
-  private Map<String, Integer>  mapStatCds;
+  private Map<String, CodStat>  mapStatCds;
   private TreeItem<CodStat>     codStatData;
   private CsvFileContainer      contCsv;
   private Path                  lastDir;
@@ -86,7 +87,6 @@ public class DataModel implements IStartApp, PropertyChangeListener {
   private ScartaDescr          scartaDescr;
   private List<EColsTableView> excludeCols;
   private IStartApp            mainApp;
-
 
   public DataModel() {
     if (null != inst) {
@@ -333,27 +333,133 @@ public class DataModel implements IStartApp, PropertyChangeListener {
    * @return
    */
   public TreeItem<CodStat> readCodStatData() {
-    // 1) creo la radice dei CodStat
+    // 1) mi salvo i nodi espansi
+    List<String> liExpanded = null;
+    if (radiceCds != null)
+      liExpanded = radiceCds //
+          .toList() //
+          .stream() // 
+          .filter(cds -> cds.isExpanded()) //
+          .map(cds -> cds.getCodice()) //
+          .collect(Collectors.toList());
+    // 2) creo la radice dei CodStat
     radiceCds = new CodStat();
-    // 2) leggo tutti i CodStat e le statistiche dal DB 
+    radiceCds.setExpanded(true);
+    // 3) leggo tutti i CodStat e le statistiche dal DB 
     SqlGest sqlg = (SqlGest) sqlgest;
     List<CodStat> li = sqlg.getListCodStat();
+    // 4 ) leggo statistiche di movimenti per ogni CodStat
     mapStatCds = sqlg.getMapStatisticaCodStatInMov();
-    // 3) carico la radice con i dati dal DB (anche l'ultimo con "99")
-    li.forEach(cds -> cds.setQtaMovs(mapStatCds.getOrDefault(cds.getCodice(), 0)));
+    // 5) carico la radice con i dati dal DB (anche l'ultimo con "99")
+    li.forEach(cds -> {
+      CodStat mpCds = mapStatCds.getOrDefault(cds.getCodice(), null);
+      if (null != mpCds) {
+        cds.setQtaMovs(mpCds.getQtaMovs());
+        cds.setDare(mpCds.getDare());
+        cds.setAvere(mpCds.getAvere());
+      } else
+        cds.setQtaMovs(0);
+      radiceCds.addNodo(cds);
+    });
     li.forEach(cds -> radiceCds.addNodo(cds));
-    // 4) creo il TreeItem da dare alla vista TreeTableView
+    // 6) rimetto i nodi espansi
+    if (null != liExpanded) {
+      for (String sz : liExpanded) {
+        CodStat cds = radiceCds.find(sz);
+        if (null != cds)
+          cds.setExpanded(true);
+      }
+    }
+    // 7) creo il TreeItem da dare alla vista TreeTableView
     codStatData = costruisciTreeItem(radiceCds);
     return codStatData;
   }
 
   public TreeItem<CodStat> costruisciTreeItem(CodStat no) {
     TreeItem<CodStat> item = new TreeItem<>(no);
-    item.setExpanded(true);
+    item.setExpanded(no.isExpanded());
     no.getFigli().forEach(f -> item.getChildren().add(costruisciTreeItem(f)));
     return item;
   }
 
+  public TreeItem<CodStat> findTreeItem(TreeItem<CodStat> trit , String cds) {
+    if (null == trit || null == cds)
+      return null;
+    if (trit.getValue().getCodice().equals(cds))
+      return trit;
+    for (TreeItem<CodStat> ti : trit.getChildren()) {
+      TreeItem<CodStat> ret = findTreeItem(ti, cds);
+      if (null != ret)
+        return ret;
+    }
+    return null;
+  }
+  
+  public void addModifCodStat(CodStat cdsLavoro) {
+    if (null == cdsLavoro)
+      return;
+    cdsLavoro.setModified(true);
+    CodStat trov = radiceCds.find(cdsLavoro.getCodice());
+    if (null == trov) {
+      radiceCds.addNodo(cdsLavoro);
+    } else {
+      trov.setDescr(cdsLavoro.getDescr());
+      trov.setModified(true);
+    }
+  }
+
+  public void salvaModifCodStat() {
+    List<CodStat> liCds = radiceCds.toList();
+    for (CodStat cds : liCds) {
+      if (null == cds.getPadre())
+        continue;
+      if (cds.getIdCodStat() == 0 || cds.isModified() || cds.isDeletedFromDB())
+        salvaModifCodStat(cds);
+    }
+  }
+
+  /**
+   * Salva le modifiche fatte al CodStat partendo dalla radice e scandendo tutto
+   * l'alber alla ricerca:
+   * <ol>
+   * <li>Se <code>CodStat.idCodStat == 0</code> allora trattasi di nuovo nodo da
+   * inserire nel DB</li>
+   * <li>Se <code>CodStat.modified == true </code>allora trattasi di nodo da
+   * aggiornare (la descrizione e' cambiata) nel DB</li>
+   * <li>Se <code>CodStat.deletedFromDB == true</code> allora trattasi di nodo
+   * da cancellare dal DB</li>
+   * </ol>
+   *
+   * @param cdsLavoro
+   */
+  private void salvaModifCodStat(CodStat cdsLavoro) {
+    SqlGest sqlg = (SqlGest) sqlgest;
+    if (cdsLavoro.getIdCodStat() == 0) {
+      // nuovo nodo da inserire nel DB
+      sqlg.insertCodStat(cdsLavoro);
+      cdsLavoro.setModified(false);
+      cdsLavoro.setExpanded(true);
+    } else if (cdsLavoro.isModified()) {
+      // nodo esistente da aggiornare nel DB
+      sqlg.updadeCodStat(cdsLavoro);
+      cdsLavoro.setModified(false);
+      cdsLavoro.setExpanded(true);
+    } else if (cdsLavoro.isDeletedFromDB()) {
+      // nodo esistente da cancellare dal DB
+      sqlg.deleteCodStat(cdsLavoro);
+      cdsLavoro.setDeletedFromDB(false);
+    }
+
+  }
+
+  /**
+   * Riporta a null tutti i riferimenti ai codstat sui record movimenti, in modo
+   * da poterli ricalcolare
+   *
+   * @param szCodStat
+   * @param dareX
+   * @param avereX
+   */
   public void azzeraRifACodStat() {
     sqlgest.azzeraIdCodStats(null);
     readCodStatData();
@@ -363,6 +469,16 @@ public class DataModel implements IStartApp, PropertyChangeListener {
     radiceCds.clearTotale();
   }
 
+  public void aggiornaTotaliCodStat2(String szCodStat, Double dareX, Double avereX) {
+    BigDecimal bdDare = BigDecimal.ZERO;
+    BigDecimal bdAvere = BigDecimal.ZERO;  
+    if (null != dareX)
+      bdDare = BigDecimal.valueOf(dareX.doubleValue());
+    if (null != avereX)
+      bdAvere = BigDecimal.valueOf(avereX.doubleValue());
+    aggiornaTotaliCodStat2(szCodStat, bdDare, bdAvere);
+  }
+  
   public void aggiornaTotaliCodStat2(String szCodStat, Number dareX, Number avereX) {
     if (null == dareX || null == avereX)
       return;

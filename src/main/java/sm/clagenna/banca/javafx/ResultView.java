@@ -626,12 +626,14 @@ public class ResultView implements Initializable, IStartApp, PropertyChangeListe
         riga.setCodstat(m_codStatSel.getCodice());
         m_db.updateCodStat(riga);
         elem.set(EColsTableView.codstat.getColNo(), m_codStatSel);
+        model.aggiornaTotaliCodStat2(m_codStatSel.getCodice(), riga.getDare(), riga.getAvere());
       }
     } finally {
       m_db.commitTrans();
     }
     s_log.info("Aggegnato cod. stat. {} a {} records", m_codStatSel, liSelRowsForCodStat.size());
     Platform.runLater(() -> {
+      model.firePropertyChange(Consts.EVT_TREECODSTAT_CHANGED, null, m_codStatSel);
       btAssignCodStat.setDisable(false);
       lstage.getScene().setCursor(Cursor.DEFAULT);
       btCercaClick(null);
@@ -871,6 +873,18 @@ public class ResultView implements Initializable, IStartApp, PropertyChangeListe
         }
         break;
 
+      case Consts.EVT_TREECODSTAT_SELECTED:
+        if (evt.getNewValue() instanceof CodStat cds) {
+          m_codStatSel = cds;
+          String szLb = "...";
+          if (null != cds)
+            szLb = cds.getDescr();
+          btAssignCodStat.setText(m_codStatSel.getCodice());
+          lbAssignCodStat.setText(szLb);
+          abilitaBottoni();
+        }
+        break;
+        
       case Consts.EVT_CERCACODSTAT:
         // FIXATO dare seguito all'evento solo se *NON* e' aperta la GuessCodStatView
         //        if (myScene.focusOwnerProperty().get() instanceof TableView<?> tbl) {
