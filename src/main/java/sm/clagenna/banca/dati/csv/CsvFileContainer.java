@@ -163,7 +163,7 @@ public class CsvFileContainer {
     if (null == sqlGest)
       sqlGest = model.getSqlgest();
     impf.setUltagg(LocalDateTime.now());
-    impf.salvaFileSuDb((SqlGest) sqlGest); // ???
+    impf.salvaFileSuDb((SqlGest) sqlGest);
     // int qta = 0;
     //    try {
     //      CsvImpFile tmp = (CsvImpFile) impf.clone();

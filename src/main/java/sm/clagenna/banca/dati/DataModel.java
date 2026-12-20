@@ -305,6 +305,14 @@ public class DataModel implements IStartApp, PropertyChangeListener {
       //        refreshCodstatData();
       //        codStatData.setCodStat(cdsLavoro.getCodice());
       //        break;
+        
+      case Consts.EVT_TREECODSTAT_CHANGED:
+        for (CodStat cds : radiceCds.toList()) {
+          if (cds.isModified()) {
+            salvaModifCodStat(cds);
+          }
+        }
+        break;
     }
 
   }
@@ -382,7 +390,7 @@ public class DataModel implements IStartApp, PropertyChangeListener {
     return item;
   }
 
-  public TreeItem<CodStat> findTreeItem(TreeItem<CodStat> trit , String cds) {
+  public TreeItem<CodStat> findTreeItem(TreeItem<CodStat> trit, String cds) {
     if (null == trit || null == cds)
       return null;
     if (trit.getValue().getCodice().equals(cds))
@@ -394,28 +402,27 @@ public class DataModel implements IStartApp, PropertyChangeListener {
     }
     return null;
   }
-  
+
   /*
    * Aggiunge un nuovo CodStat o modifica uno esistente nella radice dei CodStat
    * {@link #radiceCds}
-   *
    * @param cdsLavoro
    * @deprecated usare la {@link CodStat#spostaNodo(CodStat, CodStat)}
    */
-//  @Deprecated
-//  public void addModifCodStat(CodStat cdsLavoro) {
-//    if (null == cdsLavoro)
-//      return;
-//    cdsLavoro.setModified(true);
-//    CodStat trov = radiceCds.find(cdsLavoro.getIdCodStat());
-//    if ( null == trov)
-//      trov = radiceCds.find(cdsLavoro.getCodice());
-//    if (null == trov) {
-//      radiceCds.addNodo(cdsLavoro);
-//    } else {
-//      trov.modify(cdsLavoro);
-//    }
-//  }
+  //  @Deprecated
+  //  public void addModifCodStat(CodStat cdsLavoro) {
+  //    if (null == cdsLavoro)
+  //      return;
+  //    cdsLavoro.setModified(true);
+  //    CodStat trov = radiceCds.find(cdsLavoro.getIdCodStat());
+  //    if ( null == trov)
+  //      trov = radiceCds.find(cdsLavoro.getCodice());
+  //    if (null == trov) {
+  //      radiceCds.addNodo(cdsLavoro);
+  //    } else {
+  //      trov.modify(cdsLavoro);
+  //    }
+  //  }
 
   public void salvaModifCodStat() {
     List<CodStat> liCds = radiceCds.toList();
@@ -458,7 +465,12 @@ public class DataModel implements IStartApp, PropertyChangeListener {
       sqlg.deleteCodStat(cdsLavoro);
       cdsLavoro.setDeletedFromDB(false);
     }
-
+    cdsLavoro.getFigli().forEach(f -> {
+      if (f.isModified()) {
+        salvaModifCodStat(f);
+        f.setModified(false);
+      }
+    });
   }
 
   /**
@@ -480,14 +492,14 @@ public class DataModel implements IStartApp, PropertyChangeListener {
 
   public void aggiornaTotaliCodStat2(String szCodStat, Double dareX, Double avereX) {
     BigDecimal bdDare = BigDecimal.ZERO;
-    BigDecimal bdAvere = BigDecimal.ZERO;  
+    BigDecimal bdAvere = BigDecimal.ZERO;
     if (null != dareX)
       bdDare = BigDecimal.valueOf(dareX.doubleValue());
     if (null != avereX)
       bdAvere = BigDecimal.valueOf(avereX.doubleValue());
     aggiornaTotaliCodStat2(szCodStat, bdDare, bdAvere);
   }
-  
+
   public void aggiornaTotaliCodStat2(String szCodStat, Number dareX, Number avereX) {
     if (null == dareX || null == avereX)
       return;

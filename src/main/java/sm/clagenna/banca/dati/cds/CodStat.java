@@ -397,8 +397,13 @@ public class CodStat implements Comparable<CodStat>, Cloneable {
     // 1) elenco i numeri dei nodi del codice corrente, es: 05.31 -> [5, 31]
     List<Integer> li = Utils.stringToIntArray(getCodice(), ".");
     // 2) se la lista ha meno di 2 elementi, allora il nodo padre e' la radice
-    if (li.size() < 2)
+    if (li.size() < 2) {
+      setPadre(radice);
+      setLivello(1);
+      radice.addFiglo(this);
+      setModified(true);
       return radice;
+    }
     // 3) risalgo l'albero a partire dalla radice, creando i nodi intermedi se non esistono, fino ad arrivare al nodo padre del nodo corrente
     CodStat pdr = radice;
     for (int i = 0; i < li.size() - 1; i++) {
@@ -408,6 +413,7 @@ public class CodStat implements Comparable<CodStat>, Cloneable {
       if (null == found) {
         found = new CodStat();
         found.setNodNum(inod);
+        found.setModified(true);
         found.setLivello(i + 1);
         found.setCodice(szCodice);
         found.setDescr("++Nodo++ : " + szCodice);

@@ -158,14 +158,49 @@ public class CodStatModView implements Initializable, IStartApp {
       salvaNewCodStat();
   }
 
+  /**
+   * Scrive sul tree il nuovo codice statistico, copiando eventuali figli del
+   * nodo cdsLavoro nel nuovo nodo lcds e cancellando il vecchio cdsLavoro
+   */
   private void salvaNewCodStat() {
     System.out.println("CodStatModView.salvaNewCodStat()");
+    CodStat radiceCds = model.getRadiceCds();
+    // 1) verifico che il codice statistico non sia già presente nel tree
+    // 1) codifico il codstat modificato
+    String szCodStatDest = CodStat.normalizza(txCdstat.getText());
+    String szDescrDest = txDescr.getText();
+    if ( !Utils.isValue(szCodStatDest)) {
+      MessageDialog.messageDialog(AlertType.WARNING, "Non è stato inserito il codice statistico");
+      return;
+    }
+    if ( !Utils.isValue(szDescrDest)) {
+      MessageDialog.messageDialog(AlertType.WARNING, "Non è stata fornita la descrizione del codice statistico");
+      return;
+    }
+    // 2) verifico che non sia presente il szCodStatDest nel tree
+    CodStat trov = null;
+    if ( !szCodStatDest.equals(cdsLavoro.getCodice()))
+      trov = radiceCds.find(szCodStatDest);
+    if (trov != null) {
+      MessageDialog.messageDialog(AlertType.WARNING, "Il codice statistico " + szCodStatDest + " è già presente nel tree");
+      return;
+    }
+    // 3) creo il nuovo nodo con il nuovo codice e la nuova descrizione
+    CodStat lcds = new CodStat(cdsLavoro.getIdCodStat(), szCodStatDest, szDescrDest);
+    lcds.setRadice(radiceCds);
+    lcds.setModified(true);
+    lcds.costruisciPadre(radiceCds); // questo metodo aggiunge il nuovo nodo al padre corretto e lo inserisce nel tree
+    lcds.addAvere(cdsLavoro.getAvere());
+    lcds.addDare(cdsLavoro.getDare());
 
+    model.firePropertyChange(Consts.EVT_TREECODSTAT_CHANGED, null, lcds);
+    closeWindow();
   }
 
   /**
-   * 1) 05.30 -> 05.06 ok! 05.31 -> 05.07 Errore ??? 2) verificare che non sia
-   * presente il nodo destinazione 3) espandere+focus fino al nodo modificato
+   * Scrive sul tree il nuovo codice statistico modificato, spostando eventuali
+   * figli del nodo cdsLavoro nel nuovo nodo lcds e cancellando il vecchio
+   * cdsLavoro
    */
   private void salvaModifiedCodStat() {
     CodStat radiceCds = model.getRadiceCds();
@@ -202,7 +237,7 @@ public class CodStatModView implements Initializable, IStartApp {
     }
     radiceCds.delete(cdsLavoro);
 
-    System.out.println(radiceCds.toTreeString());
+    // System.out.println(radiceCds.toTreeString());
     model.firePropertyChange(Consts.EVT_TREECODSTAT_CHANGED, null, lcds);
     closeWindow();
   }
