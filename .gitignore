@@ -1,9 +1,11 @@
 .wix
 .vscode
+.github
 **/Banca
 **/target
 **/*.bak
 **/*.csv
+**/*.db
 **/*.exe
 **/*.jar
 **/*.json

@@ -316,7 +316,7 @@ public class ResultView implements Initializable, IStartApp, PropertyChangeListe
       Scene scene = new Scene(radice);
       Stage stage = new Stage();
       stage.setScene(scene);
-      stage.initModality(Modality.WINDOW_MODAL);
+      stage.initModality(Modality.NONE);
       stage.initOwner(lstage);
       stage.show();
       CercaCodStat figlio = fxmll.getController();
@@ -902,6 +902,7 @@ public class ResultView implements Initializable, IStartApp, PropertyChangeListe
               szLb = cds.getDescr();
             btAssignCodStat.setText(m_codStatSel.getCodice());
             lbAssignCodStat.setText(szLb);
+            abilitaBottoni();
             // idem come sopra
             // questa e' un po troppo immediata e nel assegnare il codstat alla riga selezionata della ResView
             // potrei aver semplicemente selezionato il padre di un codstat e quindi non avere ancora selezionato la riga giusta della ResView

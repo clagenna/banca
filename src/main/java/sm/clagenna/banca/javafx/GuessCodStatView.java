@@ -278,7 +278,7 @@ public class GuessCodStatView implements Initializable, IStartApp, PropertyChang
       Scene scene = new Scene(cercaCodStatForm);
       Stage stage = new Stage();
       stage.setScene(scene);
-      stage.initModality(Modality.WINDOW_MODAL);
+      stage.initModality(Modality.NONE);
       stage.initOwner(lstage);
       stage.setOnCloseRequest(_ -> {
         cercaCodStatForm = null;
@@ -779,13 +779,15 @@ public class GuessCodStatView implements Initializable, IStartApp, PropertyChang
       case Consts.EVT_CHANGESKIN:
         changeSkin();
         break;
-      case Consts.EVT_TREECODSTAT_SELECTED:  
+      case Consts.EVT_TREECODSTAT_SELECTED:
       case Consts.EVT_CERCACODSTAT:
       case Consts.EVT_SELCODSTAT:
         if (evt.getNewValue() instanceof CodStat cds)
           m_codStatSel = cds;
         else {
-          s_log.warn("EVT_SELCODSTAT: newValue non e' un CodStat ma {}", evt.getNewValue().getClass().getSimpleName());
+          var newv = evt.getNewValue();
+          s_log.warn("EVT_SELCODSTAT: newValue non e' un CodStat ma {}",
+              null == newv ? "*null*" : newv.getClass().getSimpleName());
           return;
         }
         Platform.runLater(() -> {

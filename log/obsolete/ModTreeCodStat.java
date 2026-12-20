@@ -1,87 +1,65 @@
-package sm.clagenna.banca.javafx;
+package prova.stat2;
 
 import java.net.URL;
 import java.util.ResourceBundle;
+import java.util.concurrent.atomic.AtomicBoolean;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
 
 import org.apache.logging.log4j.LogManager;
 import org.apache.logging.log4j.Logger;
 
-import javafx.application.Platform;
 import javafx.event.ActionEvent;
 import javafx.fxml.FXML;
 import javafx.fxml.Initializable;
 import javafx.scene.Scene;
+import javafx.scene.control.Alert.AlertType;
 import javafx.scene.control.Button;
 import javafx.scene.control.Label;
 import javafx.scene.control.TextField;
 import javafx.scene.input.KeyCode;
-import javafx.scene.input.KeyEvent;
 import javafx.stage.Stage;
 import lombok.Getter;
 import lombok.Setter;
 import sm.clagenna.banca.dati.Consts;
 import sm.clagenna.banca.dati.DataModel;
-import sm.clagenna.banca.dati.TreeitemCodStat;
 import sm.clagenna.banca.dati.cds.CodStat;
-import sm.clagenna.banca.sql.SqlGest;
 import sm.clagenna.stdcla.javafx.IStartApp;
 import sm.clagenna.stdcla.javafx.JFXUtils;
+import sm.clagenna.stdcla.javafx.MessageDialog;
 import sm.clagenna.stdcla.utils.AppProperties;
 import sm.clagenna.stdcla.utils.Utils;
 
-/**
- * <pre>
- * Test CodStat
-
-1) Modifica
-  modifica ed evidenza TreeView
-  e chiusura della form ModTreeView !
-
-2) cambio codice
-  verificato cambio codice con clash
-  verificato evidenzia nuovo elem nel tree
-
-3) Inserimento
-  verificato inserimento codice nuovo,
-  rimane evidenziato il codice corrente + quello modificato precedentemente
-4) cancellazione
- * </pre>
- */
 public class ModTreeCodStat implements Initializable, IStartApp {
-
-  private static final Logger s_log = LogManager.getLogger(ModTreeCodStat.class);
-
-  public static final String  CSZ_FXMLNAME  = "ModTreeCodStat.fxml";
-  private static final String BT_SAV_INSERT = "Inser.";
-  private static final String BT_SAV_MODIF  = "Modif.";
+  private static final Logger  s_log         = LogManager.getLogger(ModTreeCodStat.class);
+  public static final String   CSZ_FXMLNAME  = "ModTreeCodStat.fxml";
+  private static final String  BT_SAV_INSERT = "Inser.";
+  private static final String  BT_SAV_MODIF  = "Modif.";
+  private static final Pattern s_patCodStat  = Pattern.compile("^\\d{1,2}(?:\\.\\d{1,2}){0,5}$");
 
   @FXML
   private Label     lbIdCodstat;
   @FXML
-  private TextField txCd1;
-  @FXML
-  private TextField txCd2;
-  @FXML
-  private TextField txCd3;
-  @FXML
-  private Label     lbDescr;
-  @FXML
-  private TextField txDescr;
+  private TextField txCdstat;
   @FXML
   private Button    btSalva;
   @FXML
+  private Label     lbDescrPadre;
+  @FXML
+  private TextField txDescr;
+  @FXML
   private Label     lbMessage;
 
+  private DataModel     model;
   private AppProperties props;
   private Stage         lstage;
   @Getter @Setter
   private Scene         myScene;
-  private DataModel     model;
-  private CodStat       cdsPadre;
   @Getter @Setter
   private CodStat       cdsLavoro;
-  private CodStat       cdsTree;
-  private boolean       bSemaf;
+  @Getter @Setter
+  private boolean       modeModifica;
+  private AtomicBoolean semaModificaCds;
 
   public ModTreeCodStat() {
     //
@@ -91,9 +69,15 @@ public class ModTreeCodStat implements Initializable, IStartApp {
   public void initApp(AppProperties p_props) {
     model = DataModel.getInst();
     props = model.getProps();
+    semaModificaCds = new AtomicBoolean(false);
     if (null == cdsLavoro)
       cdsLavoro = new CodStat();
     impostaForma(props);
+    if (lstage != null)
+      lstage.setOnCloseRequest(_ -> {
+        closeApp(props);
+      });
+    JFXUtils.readPosStage(lstage, p_props, Consts.PROP_POSVIEW_modcodstat);
   }
 
   private void impostaForma(AppProperties p_props) {
@@ -106,237 +90,116 @@ public class ModTreeCodStat implements Initializable, IStartApp {
       s_log.error("Non trovo lo stage per ModTreeCodStat");
       return;
     }
-
-    txCd1.textProperty().addListener((_, _, nv) -> changedCd1(nv));
-    txCd2.textProperty().addListener((_, _, nv) -> changedCd2(nv));
-    txCd3.textProperty().addListener((_, _, nv) -> changedCd3(nv));
-    txDescr.textProperty().addListener((_, _, nv) -> changedDescr(nv));
-
-    JFXUtils.readPosStage(lstage, p_props, Consts.PROP_POSVIEW_modcodstat);
-    lstage.setOnHiding(_ -> {
-      closeApp(props);
+    txCdstat.setText(cdsLavoro.getCodice());
+    // boolean bInsMode = !modeModifica || !cdsLavoro.isInDB();
+    txCdstat.setEditable(true);
+    if (cdsLavoro.getPadre() != null) {
+      lbDescrPadre.setText(cdsLavoro.getPadre() != null ? cdsLavoro.getPadre().getDescr() : "");
+    } else {
+      lbDescrPadre.setText("");
+    }
+    //     if (bInsMode) {
+    txCdstat.setOnKeyPressed(e -> {
+      if (e.getSource() == txCdstat && e.getCode() == KeyCode.ENTER)
+        setCodStat(txCdstat.getText()); // (1)
     });
-    myScene.addEventFilter(KeyEvent.KEY_PRESSED, ev -> gestKey(ev));
-    changeSkin();
+    txCdstat.focusedProperty().addListener((_, _, newVal) -> {
+      if ( !newVal) {
+        setCodStat(txCdstat.getText()); // (2)
+      }
+    });
+    txCdstat.requestFocus();
+    //    } else
+    //      txDescr.requestFocus();
+
+    txDescr.setText(cdsLavoro.getDescr());
+    if (modeModifica && cdsLavoro.isInDB()) {
+      lbIdCodstat.setText(String.valueOf(cdsLavoro.getIdCodStat()));
+      btSalva.setText(BT_SAV_MODIF);
+    } else {
+      lbIdCodstat.setText("Nuovo");
+      btSalva.setText(BT_SAV_INSERT);
+    }
+  }
+
+  private void setCodStat(String pszCds) {
+    //    System.out.printf("1) setCodStat(\"%s\")\n", semaModificaCds.get());
+    //    System.out.println(StackViewer.viewStackTrace("setCodStat"));
+    if ( !semaModificaCds.compareAndSet(false, true)) {
+      System.out.println("2) setCodStat.null op");
+      // modificaCds.set(false);
+      return;
+    }
+    lbMessage.setText(null);
     try {
-      bSemaf = true;
-      updateTxAllCds();
-    } finally {
-      bSemaf = false;
-    }
-  }
-
-  private Object gestKey(KeyEvent ev) {
-    // System.out.printf("ModTreeCodStat.gestKey(%s)\n", ev.toString());
-    if (/* ev.isControlDown() && */ ev.getCode() == KeyCode.ENTER) {
-      ev.consume();
-      btSalvaClick(null);
-    }
-    return null;
-  }
-
-  /**
-   * Aggiorna i campi della form con i valori correnti di {@link CodStat}
-   * cdsLavoro
-   */
-  private void updateTxAllCds() {
-    // System.out.printf("Real ModTreeCodStat(hash=%d)\n", hashCode() % 1023);
-    // System.out.printf("ModTreeCodStat.updateTxAllCds(\"%s\")\n", cdsCurr.toStringEx());
-    lbIdCodstat.setText(cdsLavoro.isInDB() ? Utils.formatLong((long) cdsLavoro.getIdCodStat()) : "-");
-    txCd1.setText(String.valueOf(cdsLavoro.getCod1()));
-    txCd2.setText(String.valueOf(cdsLavoro.getCod2()));
-    txCd3.setText(String.valueOf(cdsLavoro.getCod3()));
-    txDescr.setText(String.valueOf(cdsLavoro.getDescr()));
-    btSalva.setText(cdsLavoro.isInDB() ? BT_SAV_MODIF : BT_SAV_INSERT);
-    String sz = "** nessun nodo **";
-    if (null != cdsLavoro) {
-      cdsPadre = cdsLavoro.getPadre();
-      if (null != cdsPadre)
-        sz = cdsPadre.getCodice() + " " + cdsPadre.getDescr();
-    }
-    lbDescr.setText(sz);
-    btSalva.setDisable( !cdsLavoro.isValid());
-  }
-
-  private Object changedCd1(String nv) {
-    if (bSemaf || !checkNumeric(txCd1, nv))
-      return null;
-    try {
-      bSemaf = true;
-      txCd2.setText("");
-      txCd3.setText("");
-      cdsLavoro.assign(Integer.valueOf(nv), 0, 0);
-      cercaCurrCodStat();
-    } finally {
-      bSemaf = false;
-    }
-    return null;
-  }
-
-  private Object changedCd2(String nv) {
-    if (bSemaf || !checkNumeric(txCd2, nv))
-      return null;
-    try {
-      bSemaf = true;
-      txCd3.setText("");
-      cdsLavoro.assign(cdsLavoro.getCod1(), Integer.valueOf(nv), 0);
-      cercaCurrCodStat();
-    } finally {
-      bSemaf = false;
-    }
-    return null;
-  }
-
-  private Object changedCd3(String nv) {
-    if (bSemaf || !checkNumeric(txCd3, nv))
-      return null;
-    try {
-      bSemaf = true;
-      cdsLavoro.assign(cdsLavoro.getCod1(), cdsLavoro.getCod2(), Integer.valueOf(nv));
-      cercaCurrCodStat();
-    } finally {
-      bSemaf = false;
-    }
-    return null;
-  }
-
-  private Object changedDescr(String nv) {
-    cdsLavoro.setDescr(nv);
-    btSalva.setDisable( !cdsLavoro.isValid());
-    return null;
-  }
-
-  // 06.02.04 => 06.02.03 trova lo stesso ?!?
-  private void cercaCurrCodStat() {
-    // System.out.printf("ModTreeCodStat.cercaCurrCodStat(%s)\n", null != cdsLavoro ? cdsLavoro.getCodice() : "*null*");
-    Platform.runLater(() -> lbMessage.setText(""));
-    // CodStat root = codStatData.getRoot();
-    CodStat root = model.getCodStatData().getRoot();
-    cdsTree = root.find(cdsLavoro);
-    // verifico che non ce ne sia uno in root con quel codice, altrimenti lo rifiuto
-    if (null != cdsTree) {
-      // test di clash con codice gia' esistente
-      if (cdsTree.getIdCodStat() != cdsLavoro.getIdCodStat()) {
-        String szMsg = String.format("Esiste altro codice con %s", cdsTree.toStringEx());
-        Platform.runLater(() -> lbMessage.setText(szMsg));
-        btSalva.setDisable(true);
+      Matcher m = s_patCodStat.matcher(pszCds);
+      if ( !m.matches()) {
+        String szMsg = "Codice Statistico non valido: " + pszCds;
+        MessageDialog.messageDialog(AlertType.WARNING, "Codice Statistico non valido: " + pszCds);
+        lbMessage.setText(szMsg);
+        txCdstat.requestFocus();
         return;
       }
+      String sz = CodStat.normalizza(pszCds);
+      cdsLavoro.setCodice(sz);
+      txCdstat.setText(sz);
+      lbMessage.setText(null);
+    } finally {
+      semaModificaCds.set(false);
+      // System.out.printf("4) Exit setCodStat(\"%s\")\n", semaModificaCds.get());
     }
-    // cod.statis. in cdsLavoro non e' presente all'interno del albero !
-    btSalva.setDisable( !cdsLavoro.isValid());
-    // descrizione del padre
-    cdsPadre = cdsLavoro.getPadre();
-    if (null != cdsPadre)
-      cdsPadre = root.find(cdsPadre.getCodice());
-    String szTreeDescr = "** nessun nodo **";
-    if (null != cdsPadre)
-      szTreeDescr = cdsPadre.getCodice() + " " + cdsPadre.getDescr();
-    final String szDescrPadre = szTreeDescr;
-    Platform.runLater(() -> lbDescr.setText(szDescrPadre));
-    btSalva.setText(cdsLavoro.isInDB() ? BT_SAV_MODIF : "inser.");
-  }
-
-  @SuppressWarnings("unused")
-  private void cercaCurrCodStatX() {
-    cdsPadre = null;
-    // CodStat root = codStatData.getRoot();
-    CodStat root = model.getCodStatData().getRoot();
-    // ---- descrizione Nodo corrente (se c'è)
-    String szTreeDescr = "";
-    cdsTree = root.find(cdsLavoro.getCodice());
-    if (null != cdsTree)
-      szTreeDescr = cdsTree.getDescr();
-    final String szDescr = szTreeDescr;
-    Platform.runLater(() -> txDescr.setText(szDescr));
-    btSalva.setDisable( !cdsLavoro.isValid());
-    // ---- descrizione del padre
-    cdsPadre = cdsLavoro.getPadre();
-    if (null != cdsPadre)
-      cdsPadre = root.find(cdsPadre.getCodice());
-    szTreeDescr = "** nessun nodo **";
-    if (null != cdsPadre)
-      szTreeDescr = cdsPadre.getCodice() + " " + cdsPadre.getDescr();
-    final String szDescrPadre = szTreeDescr;
-    Platform.runLater(() -> lbDescr.setText(szDescrPadre));
-  }
-
-  /**
-   * Controlla che il testo sia numerico, se non lo è lo ripulisce e ritorna
-   * false
-   * 
-   * @param tx
-   *          TextField da controllare
-   * @param nv
-   *          nuovo valore da controllare
-   * @return true se il testo è numerico, false altrimenti
-   */
-  private boolean checkNumeric(TextField tx, String nv) {
-    if (null == nv || nv.length() == 0)
-      return false;
-    // System.out.printf("ModTreeCodStat.checkNumeric(\"%s\")\n", nv);
-    if ( !Utils.isNumeric(nv)) {
-      tx.setText(nv.replaceAll("[^\\d]", ""));
-      return false;
-    }
-    return true;
   }
 
   @FXML
-  private void btSalvaClick(ActionEvent event) {
-    if (btSalva.isDisabled())
-      return;
-    // FIXME     qui e' da verificare se viene aggiornato l'insieme dei codici sotto model
-    //    e sotto AnalizzaCodStat ...
-    //    pare che non venga aggiornato il treeitemCodStat sotto AnalizzaCodStat
-    //    dopo un inserimento/cancellazione/modifica di un nodo, quindi se si fa una ricerca con il nuovo codice non lo trova
+  void btSalvaClick(ActionEvent event) {
+    System.out.printf("ModTreeCodStat.btSalvaClick(\"%s\")\n", cdsLavoro.getCodice());
+    cdsLavoro.setDescr(txDescr.getText());
 
-    DataModel model = DataModel.getInst();
-    SqlGest sqlg = (SqlGest) DataModel.getInst().getSqlgest();
-    sqlg.setDbconn(model.getDbConn());
-    TreeitemCodStat codStatData = model.getCodStatData();
-    // modalita INSERIMENTO
-    if (cdsLavoro.getIdCodStat() == 0) {
-      codStatData.add(cdsLavoro);
-      codStatData.refreshTreeItems(cdsLavoro);
-      sqlg.insertCodStat(cdsLavoro);
-      Platform.runLater(() -> lbIdCodstat.setText(String.valueOf(cdsLavoro.getIdCodStat())));
-      model.firePropertyChange(Consts.EVT_TREECODSTAT_CHANGED, null, cdsLavoro);
+    if (cdsLavoro.getCodice() == null || cdsLavoro.getCodice().isEmpty()) {
+      MessageDialog.messageDialog(AlertType.WARNING, "Non è stato inserito il codice statistico");
       return;
     }
-    // modalita MODIFICA
-    codStatData.updateTreeItem(cdsLavoro);
-    codStatData.refreshTreeItems(cdsLavoro);
-    codStatData.updateCodStat(cdsLavoro, true);
-
-    sqlg.updadetCodStat(cdsLavoro);
+    if ( !Utils.isValue(cdsLavoro.getDescr())) {
+      MessageDialog.messageDialog(AlertType.WARNING, "Non è stata inserita la descrizione del codice statistico");
+      return;
+    }
+    model.addModifCodStat(cdsLavoro);
+    model.salvaModifCodStat();
     model.firePropertyChange(Consts.EVT_TREECODSTAT_CHANGED, null, cdsLavoro);
+    closeWindow();
   }
 
-  @Override
-  public void initialize(URL location, ResourceBundle resources) {
-    // System.out.println("ModTreeCodStat.initialize()");
-    //
-
+  private void closeWindow() {
+    closeApp(props);
+    if (lstage != null)
+      lstage.close();
+    lstage = null;
+    myScene = null;
   }
 
   @Override
   public void changeSkin() {
-    URL url = model.getMainCSS();
-    if (null == url || null == myScene)
+    URL mainCSS = model.getMainCSS();
+    if (null == mainCSS || null == myScene)
       return;
     myScene.getStylesheets().clear();
-    myScene.getStylesheets().add(url.toExternalForm());
+    myScene.getStylesheets().add(mainCSS.toExternalForm());
   }
 
   @Override
   public void closeApp(AppProperties p_props) {
-    JFXUtils.savePosStage(lstage, p_props, Consts.PROP_POSVIEW_modcodstat);
+    JFXUtils.savePosStage(lstage, props, Consts.PROP_POSVIEW_modcodstat);
   }
 
   @Override
   public void forceClose() {
-    // nothing to do, the stage is closed by the caller
+    closeWindow();
+  }
+
+  @Override
+  public void initialize(URL location, ResourceBundle resources) {
+    // TODO Auto-generated method stub
+
   }
 
 }

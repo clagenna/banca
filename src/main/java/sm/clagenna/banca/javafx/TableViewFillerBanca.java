@@ -4,7 +4,6 @@ import java.util.List;
 import java.util.Locale;
 import java.util.regex.Pattern;
 
-import javafx.application.Platform;
 import javafx.scene.control.TableCell;
 import javafx.scene.control.TableColumn;
 import javafx.scene.control.TableView;
@@ -211,9 +210,10 @@ public class TableViewFillerBanca extends TableViewFiller {
 
   @Override
   public void tableViewFilled() {
-    Platform.runLater(() -> {
-      model.firePropertyChange(Consts.EVT_TREECODSTAT_CHANGED, null, model.getRadiceCds());
-    });
+    // sono dentro ResView quindi non sto modificando il TreeView dei CodStat
+    //    Platform.runLater(() -> {
+    //      model.firePropertyChange(Consts.EVT_TREECODSTAT_CHANGED, null, model.getRadiceCds());
+    //    });
   }
 
   private String cell_fmtMoney(String val) {

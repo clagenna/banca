@@ -91,7 +91,6 @@ public class CodStatModView implements Initializable, IStartApp {
       return;
     }
     txCdstat.setText(cdsLavoro.getCodice());
-    // boolean bInsMode = !modeModifica || !cdsLavoro.isInDB();
     txCdstat.setEditable(true);
     if (cdsLavoro.getPadre() != null) {
       lbDescrPadre.setText(cdsLavoro.getPadre() != null ? cdsLavoro.getPadre().getDescr() : "");
@@ -123,14 +122,13 @@ public class CodStatModView implements Initializable, IStartApp {
   }
 
   private void setCodStat(String pszCds) {
-    //    System.out.printf("1) setCodStat(\"%s\")\n", semaModificaCds.get());
-    //    System.out.println(StackViewer.viewStackTrace("setCodStat"));
     if ( !semaModificaCds.compareAndSet(false, true)) {
       System.out.println("2) setCodStat.null op");
       // modificaCds.set(false);
       return;
     }
     lbMessage.setText(null);
+    btSalva.setDisable(true);
     try {
       Matcher m = s_patCodStat.matcher(pszCds);
       if ( !m.matches()) {
@@ -141,9 +139,10 @@ public class CodStatModView implements Initializable, IStartApp {
         return;
       }
       String sz = CodStat.normalizza(pszCds);
-      cdsLavoro.setCodice(sz);
+      // cdsLavoro.setCodice(sz);
       txCdstat.setText(sz);
       lbMessage.setText(null);
+      btSalva.setDisable(false);
     } finally {
       semaModificaCds.set(false);
       // System.out.printf("4) Exit setCodStat(\"%s\")\n", semaModificaCds.get());
@@ -152,20 +151,59 @@ public class CodStatModView implements Initializable, IStartApp {
 
   @FXML
   void btSalvaClick(ActionEvent event) {
-    System.out.printf("ModTreeCodStat.btSalvaClick(\"%s\")\n", cdsLavoro.getCodice());
-    cdsLavoro.setDescr(txDescr.getText());
+    // System.out.printf("ModTreeCodStat.btSalvaClick(\"%s\")\n", cdsLavoro.getCodice());
+    if (modeModifica && cdsLavoro.isInDB())
+      salvaModifiedCodStat();
+    else
+      salvaNewCodStat();
+  }
 
-    if (cdsLavoro.getCodice() == null || cdsLavoro.getCodice().isEmpty()) {
+  private void salvaNewCodStat() {
+    System.out.println("CodStatModView.salvaNewCodStat()");
+
+  }
+
+  /**
+   * 1) 05.30 -> 05.06 ok! 05.31 -> 05.07 Errore ??? 2) verificare che non sia
+   * presente il nodo destinazione 3) espandere+focus fino al nodo modificato
+   */
+  private void salvaModifiedCodStat() {
+    CodStat radiceCds = model.getRadiceCds();
+    // 1) codifico il codstat modificato
+    String szCodStatDest = CodStat.normalizza(txCdstat.getText());
+    String szDescrDest = txDescr.getText();
+    if ( !Utils.isValue(szCodStatDest)) {
       MessageDialog.messageDialog(AlertType.WARNING, "Non è stato inserito il codice statistico");
       return;
     }
-    if ( !Utils.isValue(cdsLavoro.getDescr())) {
-      MessageDialog.messageDialog(AlertType.WARNING, "Non è stata inserita la descrizione del codice statistico");
+    if ( !Utils.isValue(szDescrDest)) {
+      MessageDialog.messageDialog(AlertType.WARNING, "Non è stata fornita la descrizione del codice statistico");
       return;
     }
-    model.addModifCodStat(cdsLavoro);
-    model.salvaModifCodStat();
-    model.firePropertyChange(Consts.EVT_TREECODSTAT_CHANGED, null, cdsLavoro);
+    // 2) verifico che non sia presente il szCodStatDest nel tree
+    CodStat trov = null;
+    if ( !szCodStatDest.equals(cdsLavoro.getCodice()))
+      trov = radiceCds.find(szCodStatDest);
+    if (trov != null) {
+      MessageDialog.messageDialog(AlertType.WARNING, "Il codice statistico " + szCodStatDest + " è già presente nel tree");
+      return;
+    }
+    // 3) creo il nuovo nodo con il nuovo codice e la nuova descrizione
+    CodStat lcds = new CodStat(cdsLavoro.getIdCodStat(), szCodStatDest, szDescrDest);
+    lcds.setRadice(radiceCds);
+    lcds.setModified(true);
+    lcds.costruisciPadre(radiceCds);
+    lcds.addAvere(cdsLavoro.getAvere());
+    lcds.addDare(cdsLavoro.getDare());
+    if (cdsLavoro.hasFigli()) {
+      CodStat[] liFigli = cdsLavoro.getFigli().toArray(new CodStat[0]);
+      for (CodStat cds : liFigli)
+        lcds.spostaNodo(cds, lcds);
+    }
+    radiceCds.delete(cdsLavoro);
+
+    System.out.println(radiceCds.toTreeString());
+    model.firePropertyChange(Consts.EVT_TREECODSTAT_CHANGED, null, lcds);
     closeWindow();
   }
 

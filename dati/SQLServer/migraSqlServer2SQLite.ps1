@@ -134,8 +134,92 @@ function add-SQLiteTable {
     Write-Host "Elaborazione tabella: $TableName" -ForegroundColor Yellow
 
     # 4. Lettura Schema Colonne da SQL Server
-    $SchemaQuery = "SELECT COLUMN_NAME, DATA_TYPE, IS_NULLABLE FROM INFORMATION_SCHEMA.COLUMNS WHERE TABLE_NAME = '$TableName'"
+    # $SchemaQuery = "SELECT COLUMN_NAME, DATA_TYPE, IS_NULLABLE FROM INFORMATION_SCHEMA.COLUMNS WHERE TABLE_NAME = '$TableName'"
+
+    $SchemaQuery = @"
+SELECT
+    c.column_id,
+    c.name AS column_name,
+    t.name AS data_type,
+    CASE
+        WHEN t.name IN ('varchar', 'char', 'varbinary', 'binary') THEN
+            CASE WHEN c.max_length = -1 THEN 'MAX' ELSE CAST(c.max_length AS varchar(10)) END
+        WHEN t.name IN ('nvarchar', 'nchar') THEN
+            CASE WHEN c.max_length = -1 THEN 'MAX' ELSE CAST(c.max_length / 2 AS varchar(10)) END
+        WHEN t.name IN ('decimal', 'numeric') THEN
+            CAST(c.precision AS varchar(10)) + ',' + CAST(c.scale AS varchar(10))
+        ELSE NULL
+    END AS length_or_precision,
+    CASE WHEN c.is_nullable = 1 THEN 'NO' ELSE 'YES' END AS is_not_null,
+    CASE WHEN ic.object_id IS NOT NULL THEN 'YES' ELSE 'NO' END AS is_identity,
+    ic.seed_value AS identity_seed,
+    ic.increment_value AS identity_increment,
+    dc.definition AS default_definition
+FROM sys.tables AS tbl
+INNER JOIN sys.schemas AS s
+    ON s.schema_id = tbl.schema_id
+INNER JOIN sys.columns AS c
+    ON c.object_id = tbl.object_id
+INNER JOIN sys.types AS t
+    ON t.user_type_id = c.user_type_id
+LEFT JOIN sys.identity_columns AS ic
+    ON ic.object_id = c.object_id AND ic.column_id = c.column_id
+LEFT JOIN sys.default_constraints AS dc
+    ON dc.parent_object_id = c.object_id AND dc.parent_column_id = c.column_id
+WHERE tbl.name = '$TableName'
+  -- AND s.name = 'dbo' -- consigliato se hai tabelle con lo stesso nome in più schemi
+ORDER BY c.column_id;
+"@
+
     $script:columns = Invoke-Sqlcmd -ConnectionString $script:SqlConnectionString -Query $SchemaQuery
+    $primaryQuery = @"
+SELECT
+    kc.name AS primary_key_name,
+    i.type_desc AS index_type, -- CLUSTERED o NONCLUSTERED
+    c.name AS column_name,
+    ic.key_ordinal,
+    CASE WHEN ic.is_descending_key = 1 THEN 'DESC' ELSE 'ASC' END AS sort_direction
+FROM sys.tables AS tbl
+INNER JOIN sys.schemas AS s
+    ON s.schema_id = tbl.schema_id
+INNER JOIN sys.key_constraints AS kc
+    ON kc.parent_object_id = tbl.object_id
+   AND kc.type = 'PK'
+INNER JOIN sys.indexes AS i
+    ON i.object_id = kc.parent_object_id
+   AND i.index_id = kc.unique_index_id
+INNER JOIN sys.index_columns AS ic
+    ON ic.object_id = i.object_id
+   AND ic.index_id = i.index_id
+INNER JOIN sys.columns AS c
+    ON c.object_id = ic.object_id
+   AND c.column_id = ic.column_id
+WHERE tbl.name = '$TableName'
+  -- AND s.name = 'dbo'
+ORDER BY ic.key_ordinal;
+"@
+    $script:primKeys = Invoke-Sqlcmd -ConnectionString $script:SqlConnectionString -Query $primaryQuery
+
+    $foreignKQuery = @"
+ SELECT
+    fk.name AS foreign_key_name,
+    OBJECT_SCHEMA_NAME(fk.parent_object_id) AS schema_name,
+    OBJECT_NAME(fk.parent_object_id) AS table_name,
+    COL_NAME(fkc.parent_object_id, fkc.parent_column_id) AS column_name,
+    fkc.constraint_column_id AS column_order,
+    OBJECT_SCHEMA_NAME(fk.referenced_object_id) AS ref_schema_name,
+    OBJECT_NAME(fk.referenced_object_id) AS ref_table_name,
+    COL_NAME(fkc.referenced_object_id, fkc.referenced_column_id) AS ref_column_name,
+    fk.delete_referential_action_desc AS on_delete,
+    fk.update_referential_action_desc AS on_update,
+    CASE WHEN fk.is_disabled = 1 THEN 'YES' ELSE 'NO' END AS is_disabled
+FROM sys.foreign_keys AS fk
+INNER JOIN sys.foreign_key_columns AS fkc
+    ON fkc.constraint_object_id = fk.object_id
+WHERE fk.parent_object_id = OBJECT_ID('$TableName')
+ORDER BY fk.name, fkc.constraint_column_id;
+"@
+    $script:foreignKeys = Invoke-Sqlcmd -ConnectionString $script:SqlConnectionString -Query $foreignKQuery
 
     # Mappatura dei tipi di dato SQL Server -> SQLite
     $ColDefs = foreach ($Col in $script:columns) {
@@ -146,13 +230,28 @@ function add-SQLiteTable {
             { $_ -in 'binary', 'varbinary', 'image' } { 'BLOB' }
             default { 'TEXT' } # varchar, nvarchar, char, datetime, uniqueidentifier, ecc.
         }
+
         $Null = if ($Col.IS_NULLABLE -eq 'NO') { 'NOT NULL' } else { '' }
         "[$($Col.COLUMN_NAME)] $Type $Null"
     }
-
+    $primKeysDefs = foreach ($pk in $script:primKeys | Sort-Object key_ordinal) {
+        "[$($pk.column_name)]"
+    }
+    $foreignKeyDefs = foreach ($fk in $script:foreignKeys | Sort-Object foreign_key_name, column_order) {
+        $onDelete = $fk.on_delete -replace '_', ' '
+        $onUpdate = $fk.on_update -replace '_', ' '
+        "FOREIGN KEY ([$($fk.column_name)]) REFERENCES [$($fk.ref_table_name)] ([$($fk.ref_column_name)]) ON DELETE $onDelete ON UPDATE $onUpdate"
+    }   
     # 5. Creazione Tabella in SQLite con tutti le righe di $colDefs
     try {
-        $qry = "CREATE TABLE IF NOT EXISTS [$TableName] ($( $ColDefs -join ', ' ));"
+        $qry = "CREATE TABLE IF NOT EXISTS [$TableName] ($( $ColDefs -join ', ' )"
+        if ($primKeysDefs.Count -gt 0) {
+            $qry += ", PRIMARY KEY ($( $primKeysDefs -join ', ' ))"
+        }
+        if ($foreignKeyDefs.Count -gt 0) {
+            $qry += ", " + ($foreignKeyDefs -join ', ')
+        }
+        $qry += ");"
         $cmd = $SqliteConn.CreateCommand() 
         $cmd.CommandText = $qry
         $null = $cmd.ExecuteNonQuery()

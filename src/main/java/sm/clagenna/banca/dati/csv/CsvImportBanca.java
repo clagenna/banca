@@ -435,7 +435,8 @@ public abstract class CsvImportBanca extends Task<String> implements Closeable {
       getLogger().debug("Scarto perche dare == 0 avere == 0, riga : {}", row.toString());
       return;
     }
-
+    dare = normalizzaDareAvere(dare);
+    avere = normalizzaDareAvere(avere);
     // -----------------  DESCR ------------------------
     val = getRowVal(EColsTableView.descr, row);
     if (null == val) {
@@ -452,6 +453,21 @@ public abstract class CsvImportBanca extends Task<String> implements Closeable {
     if (null != val)
       caus = val.toString();
     addRigaBanca(dtmov, dtval, dare, avere, descr, caus);
+  }
+
+  /**
+   * Devi fare l'override di questa funzione se vuoi normalizzare il valore di dare/avere.<br/>
+   * Esempio alcune banche (vedi carisp) scrivono :
+   * <table>
+   * <tr><th>Descrizione</th><th>Addebiti</th><th>Accrediti</th></tr>
+   * <tr><td>RID - RIA SKY ABBONATO 4234650</td><td>-17.00</td><td>1,16</td></tr>
+   * </table>
+   * In questo caso il valore di dare deve essere normalizzato a 17.00 (positivo) e non -17.00 (negativo)
+   * @param darAvere The value of "dare" or "avere" to be normalized.
+   * @return The normalized value of "dare" or "avere".
+   */
+  public  Double normalizzaDareAvere(Double darAvere) {
+    return darAvere;
   }
 
   /**

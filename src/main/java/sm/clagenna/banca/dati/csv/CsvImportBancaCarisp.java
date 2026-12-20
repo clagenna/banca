@@ -98,4 +98,39 @@ public class CsvImportBancaCarisp extends CsvImportBanca {
     }
     return getRigheBanca();
   }
+
+  /**
+   * La carisp scrive nel suo CSV :<br/>
+   * <p>
+   * <table>
+   * <caption>Estratto conto Carisp</caption>
+   * <tr>
+   * <th>Descrizione</th>
+   * <th style="width: 80px; text-align: right;">Addebiti</th>
+   * <th style="width: 80px; text-align: right;">Accrediti</th>
+   * </tr>
+   * <tr>
+   * <td>RID - RIA SKY ABBONATO 4234650</td>
+   * <td style="text-align: right;">-17.00</td>
+   * <td style="text-align: right;">1,16</td>
+   * </tr>
+   * </table>
+   * <p>
+   * In questo caso il valore di dare deve essere normalizzato a 17.00
+   * (positivo) e non -17.00 (negativo)
+   *
+   * @param darAvere
+   *          il valore di "dare" o "avere" che deve essere normalizzato
+   * @return il valore normalizzato "dare" o "avere".
+   */
+  @Override
+  public Double normalizzaDareAvere(Double darAvere) {
+    Double imp = darAvere;
+    if (imp == null)
+      imp = 0.;
+    if (imp < 0)
+      imp = -imp;
+    return imp;
+  }
+
 }

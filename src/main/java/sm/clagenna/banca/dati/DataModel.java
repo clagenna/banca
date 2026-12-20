@@ -395,18 +395,27 @@ public class DataModel implements IStartApp, PropertyChangeListener {
     return null;
   }
   
-  public void addModifCodStat(CodStat cdsLavoro) {
-    if (null == cdsLavoro)
-      return;
-    cdsLavoro.setModified(true);
-    CodStat trov = radiceCds.find(cdsLavoro.getCodice());
-    if (null == trov) {
-      radiceCds.addNodo(cdsLavoro);
-    } else {
-      trov.setDescr(cdsLavoro.getDescr());
-      trov.setModified(true);
-    }
-  }
+  /*
+   * Aggiunge un nuovo CodStat o modifica uno esistente nella radice dei CodStat
+   * {@link #radiceCds}
+   *
+   * @param cdsLavoro
+   * @deprecated usare la {@link CodStat#spostaNodo(CodStat, CodStat)}
+   */
+//  @Deprecated
+//  public void addModifCodStat(CodStat cdsLavoro) {
+//    if (null == cdsLavoro)
+//      return;
+//    cdsLavoro.setModified(true);
+//    CodStat trov = radiceCds.find(cdsLavoro.getIdCodStat());
+//    if ( null == trov)
+//      trov = radiceCds.find(cdsLavoro.getCodice());
+//    if (null == trov) {
+//      radiceCds.addNodo(cdsLavoro);
+//    } else {
+//      trov.modify(cdsLavoro);
+//    }
+//  }
 
   public void salvaModifCodStat() {
     List<CodStat> liCds = radiceCds.toList();

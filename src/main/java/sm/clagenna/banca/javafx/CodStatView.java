@@ -13,6 +13,7 @@ import java.time.LocalDateTime;
 import java.util.List;
 import java.util.Optional;
 import java.util.ResourceBundle;
+import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.function.Function;
 
 import org.apache.logging.log4j.LogManager;
@@ -114,6 +115,7 @@ public class CodStatView implements Initializable, IStartApp, PropertyChangeList
   private CodStatModView modTreeView;
   private CodStat        lastSelCodStat;
   private Stage          stageModCodStat;
+  private AtomicBoolean  semaSelectCds;
 
   public CodStatView() {
     styMatchDescr = "gold";
@@ -130,6 +132,7 @@ public class CodStatView implements Initializable, IStartApp, PropertyChangeList
     model = DataModel.getInst();
     props = model.getProps();
     model.addPropertyChangeListener(this);
+    semaSelectCds = new AtomicBoolean(false);
     s_log.debug("CodStatView.initApp() - props:{}", model.getPropsFile());
     radiceCds = model.getRadiceCds();
     costruisciTreeView();
@@ -222,9 +225,41 @@ public class CodStatView implements Initializable, IStartApp, PropertyChangeList
   }
 
   private void refreshTreeCodstat() {
+    refreshTreeCodstat(null);
+  }
+
+  private void refreshTreeCodstat(CodStat cds) {
     codStatData = model.costruisciTreeItem(radiceCds);
     treeview.setRoot(codStatData);
+    if (null != cds) {
+      TreeItem<CodStat> tsel = findTreeItem(codStatData, cds);
+      if (null != tsel) {
+        expandParents(tsel);
+        treeview.getSelectionModel().select(tsel);
+        treeview.scrollTo(treeview.getRow(tsel));
+      }
+    }
     treeview.refresh();
+  }
+
+  private TreeItem<CodStat> findTreeItem(TreeItem<CodStat> root, CodStat codice) {
+    if (null == root || null == codice)
+      return null;
+    if (codice.equals(root.getValue()))
+      return root;
+    for (TreeItem<CodStat> child : root.getChildren()) {
+      TreeItem<CodStat> found = findTreeItem(child, codice);
+      if (found != null)
+        return found;
+    }
+    return null;
+  }
+
+  private void expandParents(TreeItem<CodStat> tnod) {
+    if (null == tnod)
+      return;
+    expandParents(tnod.getParent());
+    tnod.setExpanded(true);
   }
 
   private void creaSelectionEvent() {
@@ -545,17 +580,22 @@ public class CodStatView implements Initializable, IStartApp, PropertyChangeList
    */
   private void treeView_filtra(Object value) {
     lastSelCodStat = treeview.getSelectionModel().getSelectedItem().getValue();
+    if ( !semaSelectCds.compareAndSet(false, true)) {
+      return;
+    }
     if (null != lastSelCodStat) {
       String szMsg = String.format("CodStatView.treeView_filtra emiss. evento %s (\"%s\")", Consts.EVT_FILTER_CODSTAT,
           lastSelCodStat.getCodice());
       s_log.debug(szMsg);
       model.firePropertyChange(Consts.EVT_FILTER_CODSTAT, null, lastSelCodStat);
-      //      TreeItem<CodStat> tri = model.findTreeItem(codStatData, lastSelCodStat.getCodice());
-      //      if (null != tri) {
-      //        expandTreeItem(tri);
-      //        Platform.runLater(() -> treeview.getSelectionModel().select(tri));
-      //        treeview.refresh();
-      //      }
+      Platform.runLater(() -> {
+        TreeItem<CodStat> tri = model.findTreeItem(codStatData, lastSelCodStat.getCodice());
+        if (null != tri) {
+          expandTreeItem(tri);
+          treeview.getSelectionModel().select(tri);
+        }
+        semaSelectCds.set(false);
+      });
     }
   }
 
@@ -642,6 +682,10 @@ public class CodStatView implements Initializable, IStartApp, PropertyChangeList
   private void treeView_eliminaCodstat() {
     // MessageDialog.messageDialog(AlertType.WARNING, "Cancella Cod. Stat. ancora da implementare");
     TreeItem<CodStat> tricds = treeview.getSelectionModel().getSelectedItem();
+    if (null == tricds || null == tricds.getValue()) {
+      MessageDialog.messageDialog(AlertType.WARNING, "Non ho un codice Stat valido da eliminare");
+      return;
+    }
     CodStat cds2Del = tricds.getValue();
     List<CodStat> liDel = cds2Del.getPossibleDelete();
     SqlGest sqlg = (SqlGest) model.getSqlgest();
@@ -736,15 +780,7 @@ public class CodStatView implements Initializable, IStartApp, PropertyChangeList
       case Consts.EVT_TREECODSTAT_CHANGED:
         if (obj instanceof CodStat cds) {
           s_log.debug("CodStatView.propertyChange() - EVT_TREECODSTAT_CHANGED, cds={}", cds.toString());
-          refreshTreeCodstat();
-          if (lastSelCodStat != null && lastSelCodStat.getNodNum() > 0) {
-            TreeItem<CodStat> tri = model.findTreeItem(codStatData, lastSelCodStat.getCodice());
-            if (null != tri) {
-              expandTreeItem(tri);
-              // Platform.runLater(() -> treeview.getSelectionModel().select(tri));
-              treeview.refresh();
-            }
-          }
+          refreshTreeCodstat(cds);
         }
         break;
 

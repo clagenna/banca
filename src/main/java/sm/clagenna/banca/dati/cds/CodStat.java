@@ -103,6 +103,26 @@ public class CodStat implements Comparable<CodStat>, Cloneable {
   }
 
   /**
+   * Imposta il codice statistico (normalizzandolo) del nodo corrente,
+   * aggiornando anche il {@link #livello} e il {@link #nodNum} del nodo
+   * corrente
+   *
+   * @param cod
+   *          il codice statistico da impostare, es: "01.02.03"
+   */
+  public void setCodice(String cod) {
+    this.codice = CodStat.normalizza(cod);
+    List<Integer> li = Utils.stringToIntArray(cod, ".");
+    if (null != li && li.size() > 0) {
+      nodNum = li.get(li.size() - 1);
+      livello = li.size();
+    } else {
+      nodNum = 0;
+      livello = 0;
+    }
+  }
+
+  /**
    * Imposta {@link #matched} in base alla stringa parziale fornita in
    * <code>p_sz</code>. Se la stringa e' contenuta nella nostra descrizione
    * allora {@link #matched} = true altrimenti false.<br/>
@@ -121,6 +141,10 @@ public class CodStat implements Comparable<CodStat>, Cloneable {
     return isMatched();
   }
 
+  public boolean hasFigli() {
+    return null != figli && figli.size() > 0;
+  }
+  
   /**
    * Aggiunge un nodo alla struttura ad albero con il nodo fornito (orfano di
    * solito perchè letto sequenzialmente dal DB). <br/>
@@ -279,7 +303,7 @@ public class CodStat implements Comparable<CodStat>, Cloneable {
     String szCod = CodStat.normalizza(pszCod.trim());
     if (szCod.equals(codice))
       return this;
-    if (null != figli) {
+    if (hasFigli()) {
       for (CodStat figlio : figli) {
         CodStat found = figlio.find(pszCod);
         if (null != found)
@@ -302,7 +326,7 @@ public class CodStat implements Comparable<CodStat>, Cloneable {
       return null;
     if (idCod == idCodStat)
       return this;
-    if (null != figli) {
+    if (hasFigli()) {
       for (CodStat figlio : figli) {
         CodStat found = figlio.find(idCod);
         if (null != found)
@@ -312,7 +336,7 @@ public class CodStat implements Comparable<CodStat>, Cloneable {
     return null;
   }
 
-  /** 
+  /**
    * Cerca il primo codice libero tra i figli di questo nodo, e lo restituisce
    * come nuovo nodo foglia con descrizione "++Nuovo Nodo++ : &lt;codice&gt;"
    *
@@ -323,7 +347,7 @@ public class CodStat implements Comparable<CodStat>, Cloneable {
     List<Integer> li = Utils.stringToIntArray(getCodice(), ".");
     int figNo = 1;
     boolean libero = false;
-    while ( null != figli && !libero) {
+    while (hasFigli() && !libero) {
       libero = true;
       for (CodStat f : figli) {
         if (f.getNodNum() == figNo) {
@@ -343,14 +367,14 @@ public class CodStat implements Comparable<CodStat>, Cloneable {
     newFiglio.setRadice(radice);
     return newFiglio;
   }
-  
+
   public CodStat findMatched(String p_sz) {
     clearMatched();
     if (null == p_sz || p_sz.isEmpty())
       return null;
     if (isMatched())
       return this;
-    if (null != figli) {
+    if (hasFigli()) {
       for (CodStat figlio : figli) {
         CodStat found = figlio.findMatched(p_sz);
         if (null != found)
@@ -359,9 +383,45 @@ public class CodStat implements Comparable<CodStat>, Cloneable {
     }
     return null;
   }
-  
+
   public boolean isInDB() {
     return idCodStat > 0;
+  }
+
+  public CodStat costruisciPadre(CodStat radice) {
+    if (null == radice) {
+      s_log.error("costruisciPadre: radice nulla per il nodo {}", getCodice());
+      return this;
+    }
+    setRadice(radice);
+    // 1) elenco i numeri dei nodi del codice corrente, es: 05.31 -> [5, 31]
+    List<Integer> li = Utils.stringToIntArray(getCodice(), ".");
+    // 2) se la lista ha meno di 2 elementi, allora il nodo padre e' la radice
+    if (li.size() < 2)
+      return radice;
+    // 3) risalgo l'albero a partire dalla radice, creando i nodi intermedi se non esistono, fino ad arrivare al nodo padre del nodo corrente
+    CodStat pdr = radice;
+    for (int i = 0; i < li.size() - 1; i++) {
+      int inod = li.get(i);
+      String szCodice = Utils.arrayToString(li.subList(0, i + 1), ".");
+      CodStat found = pdr.find(szCodice);
+      if (null == found) {
+        found = new CodStat();
+        found.setNodNum(inod);
+        found.setLivello(i + 1);
+        found.setCodice(szCodice);
+        found.setDescr("++Nodo++ : " + szCodice);
+        found.setPadre(pdr);
+        found.setRadice(radice);
+        pdr.addFiglo(found);
+      }
+      pdr = found;
+    }
+    setPadre(pdr);
+    setRadice(radice);
+    setLivello(pdr.getLivello() + 1);
+    pdr.addFiglo(this);
+    return this;
   }
 
   /**
@@ -446,7 +506,7 @@ public class CodStat implements Comparable<CodStat>, Cloneable {
   public List<CodStat> getPossibleDelete() {
     List<CodStat> li = new ArrayList<>();
     li.add(this);
-    if (null != figli) {
+    if (hasFigli()) {
       for (CodStat figlio : figli) {
         li.addAll(figlio.getPossibleDelete());
       }
@@ -481,6 +541,17 @@ public class CodStat implements Comparable<CodStat>, Cloneable {
     return Utils.arrayToString(li, ".");
   }
 
+  /**
+   * Sposta il nodo <code>nodoDa</code> dai figli del suo padre ai figli del
+   * nodo <code>padreA</code><br/>
+   * Ricorsivamente indietro aggiorna i totali di dare/avere dei padri<br/>
+   * Ricorsivamente in avanti aggiorna il codice dei figli del nodo spostato
+   *
+   * @param nodoDa
+   *          il nodo da spostare
+   * @param padreA
+   *          il nuovo padre del nodo da spostare
+   */
   public void spostaNodo(CodStat nodoDa, CodStat padreA) {
     if (null == nodoDa || null == padreA) {
       s_log.error("spostaNodo: nodoDa o nodoA nullo");
@@ -590,7 +661,7 @@ public class CodStat implements Comparable<CodStat>, Cloneable {
   public void clearTotale() {
     dare = BigDecimal.ZERO;
     avere = BigDecimal.ZERO;
-    if (null != figli) {
+    if (hasFigli()) {
       for (CodStat figlio : figli) {
         figlio.clearTotale();
       }
@@ -599,7 +670,7 @@ public class CodStat implements Comparable<CodStat>, Cloneable {
 
   public void clearMatched() {
     setMatched(false);
-    if (null != figli) {
+    if (hasFigli()) {
       for (CodStat figlio : figli) {
         figlio.clearMatched();
       }
@@ -620,7 +691,7 @@ public class CodStat implements Comparable<CodStat>, Cloneable {
     if (null == psz || psz.isEmpty())
       return;
     matchDescr(psz);
-    if (null != figli) {
+    if (hasFigli()) {
       for (CodStat figlio : figli) {
         figlio.searchMatched(psz);
       }
@@ -629,7 +700,7 @@ public class CodStat implements Comparable<CodStat>, Cloneable {
 
   public int getSize() {
     int size = 1;
-    if (null != figli)
+    if (hasFigli())
       for (CodStat figlio : figli)
         size += figlio.getSize();
     return size;
@@ -770,7 +841,10 @@ public class CodStat implements Comparable<CodStat>, Cloneable {
     }
   }
 
-  
+  /**
+   * Ricostruisce il codice del nodo corrente (dopo una move) partendo dal padre
+   * e aggiorna il codice dei figli ricorsivamente
+   */
   private void ricalibraCodice() {
     StringBuilder sb = new StringBuilder();
     // 1) ricostruisco il codice del nodo corrente partendo dal padre
@@ -780,7 +854,7 @@ public class CodStat implements Comparable<CodStat>, Cloneable {
     setCodice(sb.toString());
     setLivello(calcolaLivello());
     // 2) aggiorno il codice dei figli ricorsivamente
-    if (null != figli) {
+    if (hasFigli()) {
       for (CodStat figlio : figli) {
         figlio.ricalibraCodice();
       }
@@ -836,7 +910,7 @@ public class CodStat implements Comparable<CodStat>, Cloneable {
       sb.append("... (omissis) ...\n");
       return;
     }
-    if (null != figli) {
+    if (hasFigli()) {
       for (CodStat figlio : figli) {
         figlio.toTreeString(sb);
       }
@@ -855,7 +929,7 @@ public class CodStat implements Comparable<CodStat>, Cloneable {
     cds.setDare(dare);
     cds.setAvere(avere);
     cds.setRadice(radice);
-    if (null != figli) {
+    if (hasFigli()) {
       for (CodStat figlio : figli) {
         CodStat f = figlio.clone();
         f.setPadre(cds);
