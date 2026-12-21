@@ -626,7 +626,7 @@ public class ResultView implements Initializable, IStartApp, PropertyChangeListe
         riga.setCodstat(m_codStatSel.getCodice());
         m_db.updateCodStat(riga);
         elem.set(EColsTableView.codstat.getColNo(), m_codStatSel);
-        model.aggiornaTotaliCodStat2(m_codStatSel.getCodice(), riga.getDare(), riga.getAvere());
+        model.aggiornaTotaliCodStat(m_codStatSel.getCodice(), riga.getDare(), riga.getAvere());
       }
     } finally {
       m_db.commitTrans();

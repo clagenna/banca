@@ -490,17 +490,17 @@ public class DataModel implements IStartApp, PropertyChangeListener {
     radiceCds.clearTotale();
   }
 
-  public void aggiornaTotaliCodStat2(String szCodStat, Double dareX, Double avereX) {
+  public void aggiornaTotaliCodStat(String szCodStat, Double dareX, Double avereX) {
     BigDecimal bdDare = BigDecimal.ZERO;
     BigDecimal bdAvere = BigDecimal.ZERO;
     if (null != dareX)
       bdDare = BigDecimal.valueOf(dareX.doubleValue());
     if (null != avereX)
       bdAvere = BigDecimal.valueOf(avereX.doubleValue());
-    aggiornaTotaliCodStat2(szCodStat, bdDare, bdAvere);
+    aggiornaTotaliCodStat(szCodStat, bdDare, bdAvere);
   }
 
-  public void aggiornaTotaliCodStat2(String szCodStat, Number dareX, Number avereX) {
+  public void aggiornaTotaliCodStat(String szCodStat, Number dareX, Number avereX) {
     if (null == dareX || null == avereX)
       return;
     var szCdS = szCodStat == null ? "99" : szCodStat;

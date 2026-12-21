@@ -231,53 +231,63 @@ public class CodStatView implements Initializable, IStartApp, PropertyChangeList
   private void refreshTreeCodstat(CodStat cds) {
     codStatData = model.costruisciTreeItem(radiceCds);
     treeview.setRoot(codStatData);
-    if (null != cds) {
-      TreeItem<CodStat> tsel = findTreeItem(codStatData, cds);
-      if (null != tsel) {
-        expandParents(tsel);
-        treeview.getSelectionModel().select(tsel);
-        treeview.scrollTo(treeview.getRow(tsel));
-      }
-    }
+    expandTreeItem(cds);
+    //    if (null != cds) {
+    //      TreeItem<CodStat> tsel = findTreeItem(codStatData, cds);
+    //      if (null != tsel) {
+    //        expandParents(tsel);
+    //        treeview.getSelectionModel().select(tsel); ??
+    //        treeview.scrollTo(treeview.getRow(tsel));
+    //      }
+    //    }
     treeview.refresh();
   }
 
-  private TreeItem<CodStat> findTreeItem(TreeItem<CodStat> root, CodStat codice) {
-    if (null == root || null == codice)
-      return null;
-    if (codice.equals(root.getValue()))
-      return root;
-    for (TreeItem<CodStat> child : root.getChildren()) {
-      TreeItem<CodStat> found = findTreeItem(child, codice);
-      if (found != null)
-        return found;
-    }
-    return null;
-  }
-
-  private void expandParents(TreeItem<CodStat> tnod) {
-    if (null == tnod)
-      return;
-    expandParents(tnod.getParent());
-    tnod.setExpanded(true);
-  }
+  //  private TreeItem<CodStat> findTreeItem(TreeItem<CodStat> root, CodStat codice) {
+  //    if (null == root || null == codice)
+  //      return null;
+  //    if (codice.equals(root.getValue()))
+  //      return root;
+  //    for (TreeItem<CodStat> child : root.getChildren()) {
+  //      TreeItem<CodStat> found = findTreeItem(child, codice);
+  //      if (found != null)
+  //        return found;
+  //    }
+  //    return null;
+  //  }
+  //
+  //  private void expandParents(TreeItem<CodStat> tnod) {
+  //    if (null == tnod)
+  //      return;
+  //    expandParents(tnod.getParent());
+  //    tnod.setExpanded(true);
+  //  }
 
   private void creaSelectionEvent() {
     // Listener per selezione nodo e diffusione del codice Stat selezionato
     treeview.getSelectionModel().selectedItemProperty().addListener((_, _, nv) -> {
-      if (null != nv && nv.getValue().getNodNum() > 0) { // scarto la radice che ha nodNum=0
-        lastSelCodStat = nv.getValue();
-        String sel = lastSelCodStat.getCodice();
-        model.setCodStat(sel);
-        Platform.runLater(() -> {
-          model.firePropertyChange(Consts.EVT_TREECODSTAT_SELECTED, null, lastSelCodStat);
-        });
-        if (ckFiltra.isSelected()) {
+      // se non riesco a prendere il semaforo allora esco subito, altrimenti entro e lo tengo fino alla fine del metodo
+      System.out.printf("selectionEvent(%s)\n", semaSelectCds.get());
+      if ( !semaSelectCds.compareAndSet(false, true)) {
+        return;
+      }
+      try {
+        if (null != nv && nv.getValue().getNodNum() > 0) { // scarto la radice che ha nodNum=0
+          lastSelCodStat = nv.getValue();
+          String sel = lastSelCodStat.getCodice();
+          model.setCodStat(sel);
           Platform.runLater(() -> {
-            treeView_filtra((Object) null);
+            model.firePropertyChange(Consts.EVT_TREECODSTAT_SELECTED, null, lastSelCodStat);
           });
+          if (ckFiltra.isSelected()) {
+            Platform.runLater(() -> {
+              treeView_filtra((Object) null);
+            });
+          }
         }
-        // System.out.printf("CodStatView.impostaTreeView(\"%s\")\n", CodStat2);
+      } finally {
+        semaSelectCds.set(false);
+        System.out.printf("selectionEvent(%s)\n", semaSelectCds.get());
       }
     });
 
@@ -580,6 +590,7 @@ public class CodStatView implements Initializable, IStartApp, PropertyChangeList
    */
   private void treeView_filtra(Object value) {
     lastSelCodStat = treeview.getSelectionModel().getSelectedItem().getValue();
+    System.out.printf("treeView_filtra(%s)\n", semaSelectCds.get());
     if ( !semaSelectCds.compareAndSet(false, true)) {
       return;
     }
@@ -589,14 +600,25 @@ public class CodStatView implements Initializable, IStartApp, PropertyChangeList
       s_log.debug(szMsg);
       model.firePropertyChange(Consts.EVT_FILTER_CODSTAT, null, lastSelCodStat);
       Platform.runLater(() -> {
-        TreeItem<CodStat> tri = model.findTreeItem(codStatData, lastSelCodStat.getCodice());
-        if (null != tri) {
-          expandTreeItem(tri);
-          treeview.getSelectionModel().select(tri);
-        }
+        expandTreeItem(lastSelCodStat.getCodice());
         semaSelectCds.set(false);
+        System.out.printf("treeView_filtra(%s)\n", semaSelectCds.get());
       });
     }
+  }
+
+  private void expandTreeItem(String cds) {
+    if (null == cds || cds.length() < 2)
+      return;
+    TreeItem<CodStat> tri = model.findTreeItem(codStatData, cds);
+    expandTreeItem(tri);
+  }
+
+  private void expandTreeItem(CodStat cds) {
+    if (cds == null)
+      return;
+    TreeItem<CodStat> tri = model.findTreeItem(codStatData, cds.getCodice());
+    expandTreeItem(tri);
   }
 
   private void expandTreeItem(TreeItem<CodStat> tri) {
@@ -604,12 +626,20 @@ public class CodStatView implements Initializable, IStartApp, PropertyChangeList
       return;
     tri.setExpanded(true);
     treeview.scrollTo(treeview.getRow(tri));
-    // questa manda in loop infinito se la selezione cambia e scatta l'evento di selezione
-    // treeview.getSelectionModel().select(tri);
-    TreeItem<CodStat> parent = tri.getParent();
-    while (null != parent) {
-      parent.setExpanded(true);
-      parent = parent.getParent();
+    try {
+      System.out.printf("expandTreeItem(%s)\n", semaSelectCds.get());
+      semaSelectCds.set(true);
+      treeview.getSelectionModel().select(tri);
+      System.out.printf("CodStatView.expandTreeItem()\n", tri.getValue().getCodice());
+
+      TreeItem<CodStat> parent = tri.getParent();
+      while (null != parent) {
+        parent.setExpanded(true);
+        parent = parent.getParent();
+      }
+    } finally {
+      semaSelectCds.set(false);
+      System.out.printf("expandTreeItem(%s)\n", semaSelectCds.get());
     }
     // System.out.printf("CodStatView.expandTreeItem(%s)\n", tri.getValue().getCodice());
   }
@@ -779,8 +809,18 @@ public class CodStatView implements Initializable, IStartApp, PropertyChangeList
 
       case Consts.EVT_TREECODSTAT_CHANGED:
         if (obj instanceof CodStat cds) {
-          s_log.debug("CodStatView.propertyChange() - EVT_TREECODSTAT_CHANGED, cds={}", cds.toString());
-          refreshTreeCodstat(cds);
+          CodStat sel = lastSelCodStat != null ? lastSelCodStat : cds;
+          s_log.debug("CodStatView.propertyChange() - EVT_TREECODSTAT_CHANGED, cds={}", null != sel ? sel.toString() : "*null*");
+          refreshTreeCodstat(sel);
+          // questo lo fa gia la refreshTreeCodstat(cds) che ricostruisce l'albero e seleziona il nodo cds
+          //          if (null != lastSelCodStat) {
+          //            TreeItem<CodStat> tsel = findTreeItem(codStatData, lastSelCodStat);
+          //            if (null != tsel) {
+          //              expandParents(tsel);
+          //              treeview.getSelectionModel().select(tsel);
+          //              treeview.scrollTo(treeview.getRow(tsel));
+          //            }
+          //          }
         }
         break;
 

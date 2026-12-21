@@ -4,6 +4,7 @@ import java.util.List;
 import java.util.Locale;
 import java.util.regex.Pattern;
 
+import javafx.application.Platform;
 import javafx.scene.control.TableCell;
 import javafx.scene.control.TableColumn;
 import javafx.scene.control.TableView;
@@ -123,7 +124,7 @@ public class TableViewFillerBanca extends TableViewFiller {
     String szCodice = (String) riga.get(EColsTableView.codstat.name());
     Number dareX = (Number) riga.get(EColsTableView.dare.name());
     Number avereX = (Number) riga.get(EColsTableView.avere.name());
-    model.aggiornaTotaliCodStat2(szCodice, dareX, avereX);
+    model.aggiornaTotaliCodStat(szCodice, dareX, avereX);
   }
 
   public void setScartaImpTrasf(boolean bv) {
@@ -208,12 +209,16 @@ public class TableViewFillerBanca extends TableViewFiller {
 
   }
 
+  /**
+   * Metodo invocato quando il TableView (Dataset) e' stato riempito con i dati
+   * del Dataset per cui posso aggiornare i totali dei codstat e notificare
+   * l'evento di fine caricamento dati
+   */
   @Override
   public void tableViewFilled() {
-    // sono dentro ResView quindi non sto modificando il TreeView dei CodStat
-    //    Platform.runLater(() -> {
-    //      model.firePropertyChange(Consts.EVT_TREECODSTAT_CHANGED, null, model.getRadiceCds());
-    //    });
+    Platform.runLater(() -> {
+      model.firePropertyChange(Consts.EVT_TREECODSTAT_CHANGED, null, model.getRadiceCds());
+    });
   }
 
   private String cell_fmtMoney(String val) {
