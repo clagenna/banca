@@ -239,7 +239,7 @@ public class CodStat implements Comparable<CodStat>, Cloneable {
         found.setDescr("++Nodo++ : " + szCodice);
         found.setPadre(pdr);
         found.setRadice(radice);
-        pdr.addFiglo(found);
+        pdr.addFiglio(found);
       }
       // found.setExpanded(found.getLivello() == 1);
       pdr = found;
@@ -257,11 +257,11 @@ public class CodStat implements Comparable<CodStat>, Cloneable {
     }
   }
 
-  private void addFiglo(CodStat newFiglio) {
+  private void addFiglio(CodStat newFiglio) {
     // 1) verifico che sia presente il Set dei figli, se non lo è lo creo
     if (null == figli)
       figli = new TreeSet<>();
-    // 2) verifico che non esista già un figlio con lo stesso codice
+    // 2) verifico che non esista già un figlio con lo stesso noNum
     CodStat found = figli.stream() //
         .filter(n -> n.getNodNum() == newFiglio.getNodNum()) //
         .findFirst() //
@@ -400,7 +400,7 @@ public class CodStat implements Comparable<CodStat>, Cloneable {
     if (li.size() < 2) {
       setPadre(radice);
       setLivello(1);
-      radice.addFiglo(this);
+      radice.addFiglio(this);
       setModified(true);
       return radice;
     }
@@ -419,14 +419,14 @@ public class CodStat implements Comparable<CodStat>, Cloneable {
         found.setDescr("++Nodo++ : " + szCodice);
         found.setPadre(pdr);
         found.setRadice(radice);
-        pdr.addFiglo(found);
+        pdr.addFiglio(found);
       }
       pdr = found;
     }
     setPadre(pdr);
     setRadice(radice);
     setLivello(pdr.getLivello() + 1);
-    pdr.addFiglo(this);
+    pdr.addFiglio(this);
     return this;
   }
 
@@ -575,7 +575,7 @@ public class CodStat implements Comparable<CodStat>, Cloneable {
       padre.getFigli().remove(nodoDa);
     }
     // 2) aggiungo il nodoDa ai figli del destinatario padreA
-    padreA.addFiglo(nodoDa);
+    padreA.addFiglio(nodoDa);
     padreA.addDare(nodoDa.getDare());
     padreA.addAvere(nodoDa.getAvere());
     // 3) setto il *nuovo* padre del nodoDa
@@ -939,7 +939,7 @@ public class CodStat implements Comparable<CodStat>, Cloneable {
       for (CodStat figlio : figli) {
         CodStat f = figlio.clone();
         f.setPadre(cds);
-        cds.addFiglo(f);
+        cds.addFiglio(f);
       }
     }
     return cds;

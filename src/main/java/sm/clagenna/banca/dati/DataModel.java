@@ -585,8 +585,18 @@ public class DataModel implements IStartApp, PropertyChangeListener {
   public Path backupDB() {
     DBConn db = getDbConn();
     Path pth = null;
+    String szDirBak = "C:\\BackupDB";
+    Path pthBak = Paths.get(szDirBak);
+    if ( !Files.exists(pthBak, LinkOption.NOFOLLOW_LINKS)) {
+      try {
+        Files.createDirectories(pthBak);
+      } catch (Exception e) {
+        s_log.error("Errore creazione path backup DB: {}", e.getMessage(), e);
+        szDirBak = ".";
+      }
+    }
     if (db != null) {
-      pth = db.backupDB(Paths.get("."));
+      pth = db.backupDB(pthBak);
       if (pth != null)
         s_log.info("Backup del DB in {}", pth.toString());
     }
