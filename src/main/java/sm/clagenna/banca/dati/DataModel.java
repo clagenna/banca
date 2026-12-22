@@ -184,6 +184,7 @@ public class DataModel implements IStartApp, PropertyChangeListener {
     AppProperties.setSingleton(false);
     DBConnFactory.setSingleton(false);
     try {
+      AppProperties.impostaMasterPassword(getClass().getSimpleName());
       if (null == propsFile)
         propsFile = Consts.CSZ_MAIN_PROPS;
       if (props == null) {
@@ -305,7 +306,7 @@ public class DataModel implements IStartApp, PropertyChangeListener {
       //        refreshCodstatData();
       //        codStatData.setCodStat(cdsLavoro.getCodice());
       //        break;
-        
+
       case Consts.EVT_TREECODSTAT_CHANGED:
         for (CodStat cds : radiceCds.toList()) {
           if (cds.isModified()) {
@@ -346,14 +347,14 @@ public class DataModel implements IStartApp, PropertyChangeListener {
     if (radiceCds != null)
       liExpanded = radiceCds //
           .toList() //
-          .stream() // 
+          .stream() //
           .filter(cds -> cds.isExpanded()) //
           .map(cds -> cds.getCodice()) //
           .collect(Collectors.toList());
     // 2) creo la radice dei CodStat
     radiceCds = new CodStat();
     radiceCds.setExpanded(true);
-    // 3) leggo tutti i CodStat e le statistiche dal DB 
+    // 3) leggo tutti i CodStat e le statistiche dal DB
     SqlGest sqlg = (SqlGest) sqlgest;
     List<CodStat> li = sqlg.getListCodStat();
     // 4 ) leggo statistiche di movimenti per ogni CodStat

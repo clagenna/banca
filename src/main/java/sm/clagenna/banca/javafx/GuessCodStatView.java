@@ -554,7 +554,7 @@ public class GuessCodStatView implements Initializable, IStartApp, PropertyChang
   }
 
   private void creaTableResultThread() {
-    System.out.println("creaTableResultThread()");
+    // System.out.println("creaTableResultThread()");
     m_tbvf = new AnalizzaCodStats(m_appmain);
     m_tbvf.setParola(txParola.getText());
     LocalDateTime dtDa = txDtDa.getValue() != null ? txDtDa.getValue().atStartOfDay() : null;

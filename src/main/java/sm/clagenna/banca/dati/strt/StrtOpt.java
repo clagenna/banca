@@ -188,7 +188,7 @@ public class StrtOpt {
         props.setProperty(AppProperties.CSZ_PROP_DB_Host, "localhost");
         props.setProperty(AppProperties.CSZ_PROP_DB_service, "-1");
         props.setProperty(AppProperties.CSZ_PROP_DB_user, "*none*");
-        props.setProperty(AppProperties.CSZ_PROP_DB_passwd, "*none*");
+        props.setPassword( "*none*");
         break;
       default:
         error = true;

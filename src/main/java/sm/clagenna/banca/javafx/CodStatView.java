@@ -267,7 +267,7 @@ public class CodStatView implements Initializable, IStartApp, PropertyChangeList
     // Listener per selezione nodo e diffusione del codice Stat selezionato
     treeview.getSelectionModel().selectedItemProperty().addListener((_, _, nv) -> {
       // se non riesco a prendere il semaforo allora esco subito, altrimenti entro e lo tengo fino alla fine del metodo
-      System.out.printf("selectionEvent(%s)\n", semaSelectCds.get());
+      // System.out.printf("selectionEvent(%s)\n", semaSelectCds.get());
       if ( !semaSelectCds.compareAndSet(false, true)) {
         return;
       }
@@ -287,7 +287,7 @@ public class CodStatView implements Initializable, IStartApp, PropertyChangeList
         }
       } finally {
         semaSelectCds.set(false);
-        System.out.printf("selectionEvent(%s)\n", semaSelectCds.get());
+        // System.out.printf("selectionEvent(%s)\n", semaSelectCds.get());
       }
     });
 

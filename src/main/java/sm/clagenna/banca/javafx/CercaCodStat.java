@@ -173,7 +173,7 @@ public class CercaCodStat implements Initializable, IStartApp, PropertyChangeLis
 
   @Override
   public void closeApp(AppProperties p_props) {
-    System.out.println("CercaCodStat.closeApp()");
+    // System.out.println("CercaCodStat.closeApp()");
     JFXUtils.savePosStage(primStage, props, KEY_POS);
     String szKey = String.format(KEY_COL, "CodStat2");
     p_props.setProperty(szKey, Double.valueOf(colCode.getWidth()).intValue());

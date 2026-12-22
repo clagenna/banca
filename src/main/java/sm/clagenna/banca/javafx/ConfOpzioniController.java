@@ -288,7 +288,7 @@ public class ConfOpzioniController implements Initializable, IStartApp, Property
       }
     });
 
-    password = p_props.getProperty(AppProperties.CSZ_PROP_DB_passwd);
+    password = p_props.getPassword();
     txPswd.setText(password);
     txPswd.textProperty().addListener(new ChangeListener<String>() {
       @Override
@@ -448,8 +448,9 @@ public class ConfOpzioniController implements Initializable, IStartApp, Property
   @FXML
   void btSalvaClick(ActionEvent event) {
     String oldDbName = m_mainProps.getProperty(AppProperties.CSZ_PROP_DB_name);
-    if (Utils.isValueEq(oldDbName, nomeDB))
-      return;
+    // se devo cambiare il prot, o qualsisasi altra cosa non c'è bisogno di testare se cambiato il nome del DB
+    //    if (Utils.isValueEq(oldDbName, nomeDB))
+    //      return;
     if (model.isRilanciaApp()) {
       String szMsg = "Per applicare le modifiche al DataBase devi <b>ri-lanciare</b> l'applicazione!";
       s_log.warn(szMsg);
@@ -462,7 +463,7 @@ public class ConfOpzioniController implements Initializable, IStartApp, Property
     if (null != service)
       m_mainProps.setIntProperty(AppProperties.CSZ_PROP_DB_service, service);
     m_mainProps.setProperty(AppProperties.CSZ_PROP_DB_user, userName);
-    m_mainProps.setProperty(AppProperties.CSZ_PROP_DB_passwd, password);
+    m_mainProps.setPassword(password);
     s_log.info("Salvato le properties per il Nuovo Data Base {}", nomeDB);
 
     model.firePropertyChange(Consts.EVT_DBCHANGE, "null", nomeDB);
