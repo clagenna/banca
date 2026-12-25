@@ -1204,7 +1204,16 @@ public abstract class SqlGest implements ISQLGest, PropertyChangeListener {
     try (Statement stmt = conn.createStatement(); ResultSet rs = stmt.executeQuery(szQryLiViewa)) {
       while (rs.next()) {
         String view = rs.getString(1);
-        liViews.put(view, String.format(getQryListVIEW_PATT(), EColsTableView.allColumns(), view));
+        String szPatt = getQryListVIEW_PATT();
+        String szQuotView = dbconn.getQuotedIdentifier(view);
+        String szCols = EColsTableView.allColumns();
+        String arrCols[] = szCols.split(",");
+        String szliCols = Arrays.asList(arrCols) // 
+            .stream() //
+            .map(s -> dbconn.getQuotedIdentifier(s)) //
+            .collect(Collectors.joining(","));
+        String szQryView = String.format(szPatt, szliCols, szQuotView);
+        liViews.put(view, szQryView);
       }
     } catch (SQLException e) {
       getLog().error("Query {}; err={}", szQryLiViewa, e.getMessage(), e);

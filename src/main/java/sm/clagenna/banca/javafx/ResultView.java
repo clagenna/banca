@@ -12,13 +12,11 @@ import java.text.NumberFormat;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.Date;
-import java.util.HashMap;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.Optional;
 import java.util.ResourceBundle;
-import java.util.Set;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 
@@ -253,29 +251,6 @@ public class ResultView implements Initializable, IStartApp, PropertyChangeListe
     cbMeseComp.getItems().addAll(li);
   }
 
-  @SuppressWarnings("unused")
-  private void caricaComboQueries() {
-    m_mapQry = new HashMap<>();
-    List<String> liQry = new ArrayList<>();
-    Set<Object> keys = mainProps.getProperties().keySet();
-    for (Object k : keys) {
-      String szKey = k.toString();
-      if ( !szKey.startsWith("QRY."))
-        continue;
-      String szDiz = szKey.substring(4).replace('.', ' ');
-      m_mapQry.put(szDiz, szKey);
-      liQry.add(szDiz);
-    }
-    cbQuery.getItems().clear();
-    cbQuery.getItems().add((String) null);
-    cbQuery.getItems().addAll(liQry);
-    if (null != liQry && liQry.size() == 1) {
-      cbQuery.getSelectionModel().select(1);
-      cbQuerySel(null);
-    }
-
-  }
-
   private void caricaComboQueriesFromDB() {
     m_mapQry = m_db.getListDBViews();
     List<String> liNam = new ArrayList<String>(m_mapQry.keySet());
@@ -481,7 +456,7 @@ public class ResultView implements Initializable, IStartApp, PropertyChangeListe
   /**
    * Abilita il bottone di salvataggio della query solo se il nome della query
    * e' valido
-   * 
+   *
    * @param obj
    * @param old
    * @param nv
@@ -884,7 +859,7 @@ public class ResultView implements Initializable, IStartApp, PropertyChangeListe
           abilitaBottoni();
         }
         break;
-        
+
       case Consts.EVT_CERCACODSTAT:
         // FIXATO dare seguito all'evento solo se *NON* e' aperta la GuessCodStatView
         //        if (myScene.focusOwnerProperty().get() instanceof TableView<?> tbl) {

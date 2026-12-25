@@ -447,7 +447,7 @@ public class ConfOpzioniController implements Initializable, IStartApp, Property
 
   @FXML
   void btSalvaClick(ActionEvent event) {
-    String oldDbName = m_mainProps.getProperty(AppProperties.CSZ_PROP_DB_name);
+    // String oldDbName = m_mainProps.getProperty(AppProperties.CSZ_PROP_DB_name);
     // se devo cambiare il prot, o qualsisasi altra cosa non c'è bisogno di testare se cambiato il nome del DB
     //    if (Utils.isValueEq(oldDbName, nomeDB))
     //      return;
